@@ -13,21 +13,10 @@ import {
 
 const t = (key: string) => key;
 
-const argocd = (name: string, controllers?: Record<string, string>) =>
+const argocd = (name: string, phase?: string) =>
   ({
     metadata: { name },
-    status: controllers
-      ? {
-          applicationController: controllers.applicationController,
-          applicationSetController: controllers.applicationSetController,
-          sso: controllers.sso,
-          repo: controllers.repo,
-          server: controllers.server,
-          redis: controllers.redis,
-          notificationsController: controllers.notificationsController,
-          commitServer: controllers.commitServer,
-        }
-      : undefined,
+    status: phase ? { phase } : undefined,
   } as unknown as ArgoCDKind);
 
 describe('ARGOCD_STATUS_FILTER_TYPE / ARGOCD_STATUS_FILTER_PARAM', () => {
@@ -52,45 +41,20 @@ describe('toArgoCDStatus', () => {
 });
 
 describe('getArgoCDStatus', () => {
-  it('returns Unknown when status or all controllers are missing', () => {
+  it('returns Unknown when status or phase is missing', () => {
     expect(getArgoCDStatus(undefined)).toBe(ArgoCDStatus.UNKNOWN);
     expect(getArgoCDStatus(argocd('none'))).toBe(ArgoCDStatus.UNKNOWN);
   });
 
-  it('is Healthy only when every reported controller is Running', () => {
-    expect(
-      getArgoCDStatus(argocd('ok', { applicationController: 'Running', server: 'Running' })),
-    ).toBe(ArgoCDStatus.HEALTHY);
+  it('maps the operator-reported phase to an ArgoCD status', () => {
+    expect(getArgoCDStatus(argocd('ok', 'Available'))).toBe(ArgoCDStatus.HEALTHY);
+    expect(getArgoCDStatus(argocd('wait', 'Pending'))).toBe(ArgoCDStatus.PROGRESSING);
+    expect(getArgoCDStatus(argocd('bad', 'Failed'))).toBe(ArgoCDStatus.DEGRADED);
+    expect(getArgoCDStatus(argocd('unk', 'Unknown'))).toBe(ArgoCDStatus.UNKNOWN);
   });
 
-  it('is Degraded when any controller has Failed, even if others are Running', () => {
-    expect(
-      getArgoCDStatus(argocd('bad', { applicationController: 'Failed', server: 'Running' })),
-    ).toBe(ArgoCDStatus.DEGRADED);
-  });
-
-  it('is Unknown when any controller is Unknown and none have Failed', () => {
-    expect(
-      getArgoCDStatus(argocd('unk', { applicationController: 'Unknown', server: 'Running' })),
-    ).toBe(ArgoCDStatus.UNKNOWN);
-  });
-
-  it('is Progressing when any controller is Pending and none Failed or Unknown', () => {
-    expect(
-      getArgoCDStatus(argocd('wait', { applicationController: 'Pending', server: 'Running' })),
-    ).toBe(ArgoCDStatus.PROGRESSING);
-  });
-
-  it('prioritizes Failed over Unknown and Pending', () => {
-    expect(
-      getArgoCDStatus(
-        argocd('mixed', {
-          applicationController: 'Failed',
-          server: 'Unknown',
-          redis: 'Pending',
-        }),
-      ),
-    ).toBe(ArgoCDStatus.DEGRADED);
+  it('treats an unrecognized phase as Unknown', () => {
+    expect(getArgoCDStatus(argocd('odd', 'SomethingElse'))).toBe(ArgoCDStatus.UNKNOWN);
   });
 });
 
@@ -101,8 +65,8 @@ describe('matchesArgoCDStatusFilter', () => {
   });
 
   it('only keeps ArgoCDs matching one of the selected statuses', () => {
-    const healthy = argocd('ok', { applicationController: 'Running', server: 'Running' });
-    const degraded = argocd('bad', { applicationController: 'Failed', server: 'Running' });
+    const healthy = argocd('ok', 'Available');
+    const degraded = argocd('bad', 'Failed');
 
     expect(matchesArgoCDStatusFilter([ArgoCDStatus.HEALTHY], healthy)).toBe(true);
     expect(matchesArgoCDStatusFilter([ArgoCDStatus.HEALTHY], degraded)).toBe(false);
@@ -110,12 +74,9 @@ describe('matchesArgoCDStatusFilter', () => {
 });
 
 describe('filterArgoCDsByStatus', () => {
-  const healthy = argocd('healthy-one', { applicationController: 'Running', server: 'Running' });
-  const degraded = argocd('degraded-one', { applicationController: 'Failed', server: 'Running' });
-  const progressing = argocd('progressing-one', {
-    applicationController: 'Pending',
-    server: 'Running',
-  });
+  const healthy = argocd('healthy-one', 'Available');
+  const degraded = argocd('degraded-one', 'Failed');
+  const progressing = argocd('progressing-one', 'Pending');
 
   it('returns all items when no statuses are selected', () => {
     expect(filterArgoCDsByStatus([healthy, degraded], [])).toEqual([healthy, degraded]);
@@ -150,7 +111,7 @@ describe('getArgoCDRowFilters', () => {
 
   it('wires the reducer and filter to the shared status helpers', () => {
     const [statusFilter] = getArgoCDRowFilters(t) as any[];
-    const healthy = argocd('ok', { applicationController: 'Running', server: 'Running' });
+    const healthy = argocd('ok', 'Available');
 
     expect(statusFilter.reducer(healthy)).toBe(ArgoCDStatus.HEALTHY);
     expect(statusFilter.filter({ selected: [ArgoCDStatus.HEALTHY] }, healthy)).toBe(true);

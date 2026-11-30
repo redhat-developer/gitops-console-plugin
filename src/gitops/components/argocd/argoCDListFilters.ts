@@ -23,37 +23,18 @@ export const toArgoCDStatus = (controllerStatus: string | undefined): ArgoCDStat
   (controllerStatus && CONTROLLER_STATUS_TO_ARGOCD_STATUS[controllerStatus]) ||
   ArgoCDStatus.UNKNOWN;
 
+const PHASE_TO_ARGOCD_STATUS: Record<string, ArgoCDStatus> = {
+  Available: ArgoCDStatus.HEALTHY,
+  Failed: ArgoCDStatus.DEGRADED,
+  Pending: ArgoCDStatus.PROGRESSING,
+  Unknown: ArgoCDStatus.UNKNOWN,
+};
+
+// Phase is the operator's own lifecycle summary, so it stays accurate even if new
+// managed components are added without this plugin knowing about them.
 export const getArgoCDStatus = (ArgoCD: Pick<ArgoCDKind, 'status'> | undefined): ArgoCDStatus => {
-  const status = ArgoCD?.status;
-  if (!status) return ArgoCDStatus.UNKNOWN;
-
-  const controllerStatuses = [
-    status.applicationController,
-    status.applicationSetController,
-    status.sso,
-    status.repo,
-    status.server,
-    status.redis,
-    status.notificationsController,
-    status.commitServer,
-  ].filter((controllerStatus): controllerStatus is string => Boolean(controllerStatus));
-
-  if (controllerStatuses.length === 0) {
-    return ArgoCDStatus.UNKNOWN;
-  }
-  if (controllerStatuses.some((controllerStatus) => controllerStatus === 'Failed')) {
-    return ArgoCDStatus.DEGRADED;
-  }
-  if (controllerStatuses.some((controllerStatus) => controllerStatus === 'Unknown')) {
-    return ArgoCDStatus.UNKNOWN;
-  }
-  if (controllerStatuses.some((controllerStatus) => controllerStatus === 'Pending')) {
-    return ArgoCDStatus.PROGRESSING;
-  }
-  if (controllerStatuses.every((controllerStatus) => controllerStatus === 'Running')) {
-    return ArgoCDStatus.HEALTHY;
-  }
-  return ArgoCDStatus.UNKNOWN;
+  const phase = ArgoCD?.status?.phase;
+  return (phase && PHASE_TO_ARGOCD_STATUS[phase]) || ArgoCDStatus.UNKNOWN;
 };
 
 export const matchesArgoCDStatusFilter = (

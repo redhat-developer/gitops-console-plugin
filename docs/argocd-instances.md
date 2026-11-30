@@ -19,7 +19,7 @@ The **ArgoCD Instances** page is available when the ArgoCD custom resource defin
 
 The ArgoCD Instances list page includes:
 
-* **Filtering**: Filter by **Status**: Healthy, Progressing, Degraded, Unknown. Status is derived from the health of all reported managed components.
+* **Filtering**: Filter by **Status**: Healthy, Progressing, Degraded, Unknown. Status is derived from the operator-reported lifecycle phase (Available, Pending, Failed, Unknown) of the ArgoCD resource.
 * **Search**: Use the search field to match by **Name** or **Label**. Choose the mode from the dropdown next to the field.
 * **Create action**: Click **Create ArgoCD** to open the YAML editor with a default ArgoCD template.
 * **Pagination**: Browse results in pages of 10, 20, 50, or 100 items (default 50). Search and filters change which rows are included. See [Filter, search, and paginate resources](filter-resources.md).
@@ -30,7 +30,7 @@ The ArgoCD Instances list page includes:
 |---------------|--------------------------------------------|-----------------------------------------------------------------------------|
 | **Name**      | Always shown                               | ArgoCD instance name, with a link to the details page.                      |
 | **Namespace** | Shown by default when viewing all projects | Namespace of the ArgoCD instance. Available only when viewing all projects. |
-| **Status**    | Shown by default                           | Overall health, derived from managed component statuses.                    |
+| **Status**    | Shown by default                           | Overall health, derived from the resource's lifecycle phase.                |
 | **Version**   | Shown by default                           | Requested Argo CD version.                                                  |
 | **Age**       | Shown by default                           | Time since the resource was created.                                        |
 | **Actions**   | Always shown                               | Row kebab menu.                                                             |
@@ -69,7 +69,7 @@ The details page includes the following tabs.
 
 **Managed components**
 
-Lists the health status (Healthy, Progressing, Degraded, Unknown) of each reported Argo CD component: server, repo, redis, applicationController, applicationSetController, sso, notificationsController, commitServer. Only components present in the resource status are shown.
+Lists the health status (Healthy, Progressing, Degraded, Unknown) of each Argo CD component reported on the resource status (for example server, repo, redis, applicationController, applicationSetController, sso, notificationsController, commitServer). The list is built from whatever components the operator reports, so newly added components show up automatically.
 
 ### YAML tab
 
