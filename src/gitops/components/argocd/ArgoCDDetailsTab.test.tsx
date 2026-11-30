@@ -77,4 +77,37 @@ describe('ManagedComponentsList', () => {
     expect(markup).toContain('Degraded');
     expect(markup).toContain('Progressing');
   });
+
+  it('picks up components the plugin does not know about ahead of time', () => {
+    const markup = renderToStaticMarkup(
+      <ManagedComponentsList
+        obj={argocd(undefined, {
+          applicationController: 'Running',
+          imageUpdater: 'Running',
+          promoter: 'Pending',
+        } as any)}
+      />,
+    );
+
+    expect(markup).toContain('imageUpdater');
+    expect(markup).toContain('promoter');
+  });
+
+  it('excludes status fields that are not per-component health', () => {
+    const markup = renderToStaticMarkup(
+      <ManagedComponentsList
+        obj={argocd(undefined, {
+          applicationController: 'Running',
+          host: 'argocd.example.com',
+          phase: 'Available',
+          conditions: [{ type: 'Ready', status: 'True' }],
+        } as any)}
+      />,
+    );
+
+    expect(markup).toContain('applicationController');
+    expect(markup).not.toContain('host');
+    expect(markup).not.toContain('phase');
+    expect(markup).not.toContain('conditions');
+  });
 });

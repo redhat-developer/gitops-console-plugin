@@ -38,24 +38,26 @@ export const getArgoCDSsoLabel = (obj: ArgoCDKind, t: (key: string) => string): 
   return '-';
 };
 
-const MANAGED_COMPONENT_IDS = [
-  'server',
-  'repo',
-  'redis',
-  'applicationController',
-  'applicationSetController',
-  'sso',
-  'notificationsController',
-  'commitServer',
-] as const satisfies readonly (keyof ArgoCDStatusFields)[];
+// Fields on ArgoCDStatus that aren't per-component health, so they're excluded when
+// listing managed components. Any other status field is treated as a controller,
+// which keeps the list accurate as the operator adds components over time.
+const NON_CONTROLLER_STATUS_FIELDS: ReadonlySet<keyof ArgoCDStatusFields> = new Set([
+  'host',
+  'phase',
+  'conditions',
+]);
 
 export const ManagedComponentsList: React.FC<{ obj: ArgoCDKind }> = ({ obj }) => {
   const { t } = useGitOpsTranslation();
 
-  const components = MANAGED_COMPONENT_IDS.map((id) => ({
-    id,
-    rawStatus: obj.status?.[id],
-  })).filter((component) => Boolean(component.rawStatus));
+  const components = Object.entries(obj.status ?? {})
+    .filter(
+      ([id, rawStatus]) =>
+        !NON_CONTROLLER_STATUS_FIELDS.has(id as keyof ArgoCDStatusFields) &&
+        typeof rawStatus === 'string' &&
+        rawStatus,
+    )
+    .map(([id, rawStatus]) => ({ id, rawStatus: rawStatus as string }));
 
   return (
     <DescriptionList className="pf-v6-c-description-list">
