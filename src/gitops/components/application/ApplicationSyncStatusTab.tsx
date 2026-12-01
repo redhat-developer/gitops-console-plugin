@@ -45,6 +45,7 @@ import {
 } from '../shared/ColumnManagement';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from '../shared/DataView';
@@ -283,7 +284,14 @@ const ApplicationSyncStatusTab: React.FC<ApplicationSyncStatusTabProps> = ({ obj
         <Title headingLevel="h2" className="co-section-heading">
           {t('Resources Last Synced')}
         </Title>
-        <GitOpsListPageToolbar columnManagement={columnManagement} />
+        <GitOpsListPageToolbar
+          columnManagement={columnManagement}
+          pagination={
+            itemCount > 0 ? (
+              <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+            ) : undefined
+          }
+        />
         <GitOpsDataViewTable
           rows={visibleRows}
           columns={columns}
@@ -293,6 +301,7 @@ const ApplicationSyncStatusTab: React.FC<ApplicationSyncStatusTabProps> = ({ obj
           activeState={resources.length === 0 ? DataViewState.empty : null}
           itemCount={itemCount}
           pagination={pagination}
+          showTopPagination={false}
         />
       </PageSection>
     </div>

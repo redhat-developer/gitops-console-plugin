@@ -38,6 +38,7 @@ import {
 } from '../shared/ColumnManagement';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from '../shared/DataView';
@@ -261,7 +262,15 @@ const ProjectList: React.FC<ProjectListTabProps> = ({
       )}
       <ListPageBody>
         {hasProjects && (
-          <GitOpsListPageToolbar filters={listPageFilter} columnManagement={columnManagement} />
+          <GitOpsListPageToolbar
+            filters={listPageFilter}
+            columnManagement={columnManagement}
+            pagination={
+              itemCount > 0 && !loadError ? (
+                <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+              ) : undefined
+            }
+          />
         )}
         <div className="gitops-project-list">
           <GitOpsDataViewTable
@@ -274,6 +283,7 @@ const ProjectList: React.FC<ProjectListTabProps> = ({
             errorState={error || undefined}
             itemCount={itemCount}
             pagination={pagination}
+            showTopPagination={!hasProjects}
           />
         </div>
       </ListPageBody>

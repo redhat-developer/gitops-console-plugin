@@ -8,6 +8,7 @@ import {
 } from '@gitops/components/shared/ColumnManagement';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from '@gitops/components/shared/DataView';
@@ -150,11 +151,10 @@ const getFilters = (t: (key: string) => string): RowFilter[] => [
     type: 'app-health',
     reducer: (pod) => pod.status?.phase,
     filter: (input, pod) => {
-      if (input.selected?.length && pod?.status?.phase) {
-        return input.selected.includes(pod.status.phase);
-      } else {
+      if (!input.selected?.length) {
         return true;
       }
+      return !!pod?.status?.phase && input.selected.includes(pod.status.phase);
     },
     items: [
       { id: PodStatus.RUNNING, title: PodStatus.RUNNING },
@@ -447,6 +447,11 @@ export const PodList: React.FC<PodListProps> = ({ rollout, namespace, selector }
             />
           }
           columnManagement={columnManagement}
+          pagination={
+            itemCount > 0 && !loadError ? (
+              <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+            ) : undefined
+          }
         />
         <GitOpsDataViewTable
           columns={columns}
@@ -457,6 +462,7 @@ export const PodList: React.FC<PodListProps> = ({ rollout, namespace, selector }
           isError={!!loadError}
           itemCount={itemCount}
           pagination={pagination}
+          showTopPagination={false}
         />
       </ListPageBody>
     </div>

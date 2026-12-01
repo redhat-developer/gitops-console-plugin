@@ -12,6 +12,7 @@ export {
   type GitOpsDataViewTableProps,
   type UseGitOpsDataViewSortResult,
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
