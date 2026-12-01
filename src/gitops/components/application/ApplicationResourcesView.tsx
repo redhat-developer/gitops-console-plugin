@@ -29,6 +29,7 @@ import {
 } from '../shared/ColumnManagement';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from '../shared/DataView';
@@ -156,6 +157,11 @@ const ApplicationResourcesView: React.FC<ApplicationResourcesViewProps> = ({
             actions={
               <ApplicationResourcesToolbar viewType={viewType} onViewChange={onViewChange} />
             }
+            pagination={
+              isListView && itemCount > 0 ? (
+                <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+              ) : undefined
+            }
           />
         </StackItem>
         <StackItem isFilled className="gitops-graph-list-view__content">
@@ -174,6 +180,7 @@ const ApplicationResourcesView: React.FC<ApplicationResourcesViewProps> = ({
                 activeState={isEmptyResources ? DataViewState.empty : null}
                 itemCount={itemCount}
                 pagination={pagination}
+                showTopPagination={false}
               />
             ) : (
               <div className="gitops-graph-list-view__graph">

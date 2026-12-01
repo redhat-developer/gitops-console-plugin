@@ -1,39 +1,48 @@
 .gitops-list-page-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
   gap: var(--pf-t--global--spacer--sm);
-  margin-bottom: var(--pf-t--global--spacer--sm);
-
-  &__primary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--pf-t--global--spacer--sm);
-    min-width: 0;
-  }
+  margin-bottom: 0;
+  width: 100%;
 
   &__filters {
-    flex: 0 1 auto;
-    min-width: 0;
+    display: contents;
 
-    // ListPageFilter's toolbar is full-width by default; shrink so columns sit beside search.
+    > *:has(> .pf-v6-c-toolbar),
+    > *:has(> .pf-c-toolbar) {
+      display: contents;
+    }
+
     .pf-v6-c-toolbar,
     .pf-c-toolbar {
+      display: contents;
       width: auto;
       padding-block: 0;
     }
 
-    .pf-v6-c-toolbar__content,
-    .pf-c-toolbar__content {
+    .pf-v6-c-toolbar__content:first-child,
+    .pf-c-toolbar__content:first-child {
+      flex: 0 1 auto;
+      min-width: 0;
+      order: 1;
       padding-inline: 0;
+      padding-block: 0;
     }
 
     .pf-v6-c-toolbar__content-section,
     .pf-c-toolbar__content-section {
       flex-wrap: wrap;
+      width: auto;
       row-gap: var(--pf-t--global--spacer--sm);
+    }
+
+    .pf-v6-c-toolbar__content:not(:first-child),
+    .pf-c-toolbar__content:not(:first-child) {
+      flex: 1 1 100%;
+      order: 4;
+      padding-inline: 0;
+      padding-block-end: 0;
     }
   }
 
@@ -41,6 +50,7 @@
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
+    order: 2;
     gap: var(--pf-t--global--spacer--xs);
     min-height: var(--pf-t--global--spacer--2xl);
   }
@@ -49,6 +59,21 @@
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    margin-inline-start: auto;
+    order: 2;
+  }
+
+  &__pagination {
+    display: flex;
+    flex: 1 0 100%;
+    justify-content: flex-end;
+    order: 3;
+  }
+}
+
+.gitops-list-page-toolbar:not(:has(.pf-v6-c-toolbar)):not(:has(.pf-c-toolbar)) {
+  align-items: center;
+
+  .gitops-list-page-toolbar__columns {
+    min-height: 0;
   }
 }

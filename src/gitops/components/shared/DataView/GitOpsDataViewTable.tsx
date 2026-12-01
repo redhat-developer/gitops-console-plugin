@@ -9,7 +9,6 @@ import DataViewTable, {
   DataViewTh,
   DataViewTr,
 } from '@patternfly/react-data-view/dist/esm/DataViewTable';
-import DataViewToolbar from '@patternfly/react-data-view/dist/esm/DataViewToolbar';
 import { useDataViewPagination, useDataViewSort } from '@patternfly/react-data-view/dist/esm/Hooks';
 import { InnerScrollContainer, ThProps } from '@patternfly/react-table';
 
@@ -87,6 +86,8 @@ export type GitOpsDataViewTableProps = {
    * Optional PF pagination state. When omitted, the table renders every row.
    */
   pagination?: GitOpsDataViewPagination;
+  /** When false, only the bottom pager is rendered. Defaults to true. */
+  showTopPagination?: boolean;
   /** Pass to save/restore column widths after refresh. */
   tableID?: string;
 };
@@ -134,6 +135,7 @@ export const GitOpsDataViewTable: React.FC<GitOpsDataViewTableProps> = ({
   activeState,
   itemCount,
   pagination,
+  showTopPagination = true,
   tableID,
 }) => {
   const paginationWidgetIdBase = useGitOpsPaginationWidgetIdBase();
@@ -275,45 +277,49 @@ export const GitOpsDataViewTable: React.FC<GitOpsDataViewTableProps> = ({
       })}
     >
       <DataView activeState={tableActiveState}>
-        {showPagination && pagination && (
-          <DataViewToolbar
-            pagination={
-              <GitOpsPagination
-                itemCount={paginationItemCount}
-                pagination={pagination}
-                variant={PaginationVariant.top}
-                widgetId={`${paginationWidgetIdBase}-top`}
-              />
-            }
-          />
+        {showPagination && showTopPagination && pagination && (
+          <div className="gitops-data-view-table__pagination gitops-data-view-table__pagination--top">
+            <GitOpsListPagination
+              itemCount={paginationItemCount}
+              pagination={pagination}
+              variant={PaginationVariant.top}
+              widgetId={`${paginationWidgetIdBase}-top`}
+            />
+          </div>
         )}
         {/* Resizable tables already have one scrollport; don't wrap again. */}
         {isResizable ? table : <InnerScrollContainer>{table}</InnerScrollContainer>}
         {showPagination && pagination && (
-          <DataViewToolbar
-            pagination={
-              <GitOpsPagination
-                itemCount={paginationItemCount}
-                pagination={pagination}
-                variant={PaginationVariant.bottom}
-                widgetId={`${paginationWidgetIdBase}-bottom`}
-                isStatic
-              />
-            }
-          />
+          <div className="gitops-data-view-table__pagination gitops-data-view-table__pagination--bottom">
+            <GitOpsListPagination
+              itemCount={paginationItemCount}
+              pagination={pagination}
+              variant={PaginationVariant.bottom}
+              widgetId={`${paginationWidgetIdBase}-bottom`}
+              isStatic
+            />
+          </div>
         )}
       </DataView>
     </div>
   );
 };
 
-const GitOpsPagination: React.FC<{
+type GitOpsListPaginationProps = {
   itemCount: number;
   pagination: GitOpsDataViewPagination;
-  variant: PaginationVariant;
-  widgetId: string;
+  variant?: PaginationVariant;
+  widgetId?: string;
   isStatic?: boolean;
-}> = ({ itemCount, pagination, variant, widgetId, isStatic }) => {
+};
+
+export const GitOpsListPagination: React.FC<GitOpsListPaginationProps> = ({
+  itemCount,
+  pagination,
+  variant = PaginationVariant.top,
+  widgetId,
+  isStatic,
+}) => {
   const { t } = useGitOpsTranslation();
 
   return (

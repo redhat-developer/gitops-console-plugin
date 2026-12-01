@@ -37,6 +37,7 @@ import {
 } from '../shared/ColumnManagement';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from '../shared/DataView';
@@ -245,6 +246,11 @@ const RolloutList: React.FC<RolloutListTabProps> = ({
           <GitOpsListPageToolbar
             filters={listPageFilter}
             columnManagement={columnAndTopologyControls}
+            pagination={
+              itemCount > 0 && !loadError ? (
+                <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+              ) : undefined
+            }
           />
         )}
         <GitOpsDataViewTable
@@ -257,6 +263,7 @@ const RolloutList: React.FC<RolloutListTabProps> = ({
           errorState={error || undefined}
           itemCount={itemCount}
           pagination={pagination}
+          showTopPagination={!(hasRollouts || !hideNameLabelFilters)}
         />
       </ListPageBody>
     </>
@@ -487,11 +494,10 @@ const getFilters = (t: (key: string) => string): RowFilter[] => [
     type: 'rollout-status',
     reducer: (rollout) => rollout.status?.phase,
     filter: (input, rollout) => {
-      if (input.selected?.length && rollout?.status?.phase) {
-        return input.selected.includes(rollout.status.phase);
-      } else {
+      if (!input.selected?.length) {
         return true;
       }
+      return !!rollout?.status?.phase && input.selected.includes(rollout.status.phase);
     },
     items: [
       { id: RolloutStatus.Healthy, title: RolloutStatus.Healthy },

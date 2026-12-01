@@ -43,6 +43,7 @@ import {
 } from './ColumnManagement';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from './DataView';
@@ -285,7 +286,15 @@ const ApplicationSetList: React.FC<ApplicationSetProps> = ({
       )}
       <ListPageBody>
         {hasApplicationSets && (
-          <GitOpsListPageToolbar filters={listPageFilter} columnManagement={columnManagement} />
+          <GitOpsListPageToolbar
+            filters={listPageFilter}
+            columnManagement={columnManagement}
+            pagination={
+              itemCount > 0 && !loadError ? (
+                <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+              ) : undefined
+            }
+          />
         )}
         <GitOpsDataViewTable
           rows={visibleRows}
@@ -298,6 +307,7 @@ const ApplicationSetList: React.FC<ApplicationSetProps> = ({
           errorState={error}
           itemCount={itemCount}
           pagination={pagination}
+          showTopPagination={!hasApplicationSets}
           activeState={
             // eslint-disable-next-line no-nested-ternary
             !loaded ? DataViewState.loading : isEmptyState ? DataViewState.empty : undefined

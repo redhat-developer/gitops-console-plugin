@@ -60,6 +60,7 @@ import {
 } from './ColumnManagement';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from './DataView';
@@ -303,7 +304,15 @@ const ApplicationList: React.FC<ApplicationProps> = ({
           </Flex>
         )}
         {!appset && hasOwnedApplications && (
-          <GitOpsListPageToolbar filters={listPageFilter} columnManagement={columnManagement} />
+          <GitOpsListPageToolbar
+            filters={listPageFilter}
+            columnManagement={columnManagement}
+            pagination={
+              itemCount > 0 && !loadError ? (
+                <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+              ) : undefined
+            }
+          />
         )}
         {appset && (
           <ApplicationSetApplicationsView
@@ -339,6 +348,7 @@ const ApplicationList: React.FC<ApplicationProps> = ({
             isError={!!loadError}
             itemCount={itemCount}
             pagination={pagination}
+            showTopPagination={!hasOwnedApplications}
           />
         )}
       </ListPageBody>
