@@ -56,7 +56,7 @@ import {
 
 import { useRolloutActionsProvider } from './hooks/useRolloutActionsProvider';
 import { RolloutKind, RolloutModel } from './model/RolloutModel';
-import { RolloutStatus } from './utils/rollout-utils';
+import { matchesSelectedStatusPhase, RolloutStatus } from './utils/rollout-utils';
 import { topologyLink } from './utils/TopologyLink';
 import { RolloutStatusFragment } from './RolloutStatus';
 
@@ -493,12 +493,8 @@ const getFilters = (t: (key: string) => string): RowFilter[] => [
     filterGroupName: t('Rollout Status'),
     type: 'rollout-status',
     reducer: (rollout) => rollout.status?.phase,
-    filter: (input, rollout) => {
-      if (!input.selected?.length) {
-        return true;
-      }
-      return !!rollout?.status?.phase && input.selected.includes(rollout.status.phase);
-    },
+    filter: (input, rollout) =>
+      matchesSelectedStatusPhase(input.selected, rollout?.status?.phase),
     items: [
       { id: RolloutStatus.Healthy, title: RolloutStatus.Healthy },
       { id: RolloutStatus.Paused, title: RolloutStatus.Paused },

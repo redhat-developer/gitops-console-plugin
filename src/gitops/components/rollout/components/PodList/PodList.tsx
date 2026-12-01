@@ -13,6 +13,7 @@ import {
   useGitOpsListPagePagination,
 } from '@gitops/components/shared/DataView';
 import { GitOpsListPageToolbar } from '@gitops/components/shared/GitOpsListPageToolbar';
+import { matchesSelectedStatusPhase } from '@gitops/components/rollout/utils/rollout-utils';
 import {
   getRolloutPodsManagedColumns,
   ROLLOUT_PODS_COLUMN_MANAGEMENT_ID,
@@ -150,12 +151,7 @@ const getFilters = (t: (key: string) => string): RowFilter[] => [
     filterGroupName: t('Health Status'),
     type: 'app-health',
     reducer: (pod) => pod.status?.phase,
-    filter: (input, pod) => {
-      if (!input.selected?.length) {
-        return true;
-      }
-      return !!pod?.status?.phase && input.selected.includes(pod.status.phase);
-    },
+    filter: (input, pod) => matchesSelectedStatusPhase(input.selected, pod?.status?.phase),
     items: [
       { id: PodStatus.RUNNING, title: PodStatus.RUNNING },
       { id: PodStatus.PENDING, title: PodStatus.PENDING },

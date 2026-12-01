@@ -25,3 +25,13 @@ export function isDeploying(ro: RolloutKind) {
     return false;
   }
 }
+
+export const matchesSelectedStatusPhase = (
+  selected: string[] | undefined,
+  phase: string | undefined,
+): boolean => {
+  if (!selected?.length) {
+    return true;
+  }
+  return !!phase && selected.includes(phase);
+};

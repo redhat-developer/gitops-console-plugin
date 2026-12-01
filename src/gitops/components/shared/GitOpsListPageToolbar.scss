@@ -23,7 +23,9 @@
 
     .pf-v6-c-toolbar__content:first-child,
     .pf-c-toolbar__content:first-child {
-      flex: 0 1 auto;
+      flex: 1 1 auto;
+      width: auto;
+      max-width: 100%;
       min-width: 0;
       order: 1;
       padding-inline: 0;
@@ -34,12 +36,14 @@
     .pf-c-toolbar__content-section {
       flex-wrap: wrap;
       width: auto;
+      max-width: 100%;
       row-gap: var(--pf-t--global--spacer--sm);
     }
 
     .pf-v6-c-toolbar__content:not(:first-child),
     .pf-c-toolbar__content:not(:first-child) {
       flex: 1 1 100%;
+      width: 100%;
       order: 4;
       padding-inline: 0;
       padding-block-end: 0;
@@ -50,6 +54,7 @@
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
+    align-self: flex-start;
     order: 2;
     gap: var(--pf-t--global--spacer--xs);
     min-height: var(--pf-t--global--spacer--2xl);
@@ -59,7 +64,10 @@
     display: flex;
     flex: 0 0 auto;
     align-items: center;
+    align-self: flex-start;
     order: 2;
+    margin-inline-start: auto;
+    min-height: var(--pf-t--global--spacer--2xl);
   }
 
   &__pagination {
@@ -73,7 +81,8 @@
 .gitops-list-page-toolbar:not(:has(.pf-v6-c-toolbar)):not(:has(.pf-c-toolbar)) {
   align-items: center;
 
-  .gitops-list-page-toolbar__columns {
+  .gitops-list-page-toolbar__columns,
+  .gitops-list-page-toolbar__actions {
     min-height: 0;
   }
 }
