@@ -1,11 +1,4 @@
 .rollout-list-page {
-  &__column-controls {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--pf-t--global--spacer--sm);
-    min-height: var(--pf-t--global--spacer--2xl);
-  }
-
   &__topology-link {
     display: inline-flex;
     align-items: center;

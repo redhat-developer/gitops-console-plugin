@@ -215,14 +215,6 @@ const RolloutList: React.FC<RolloutListTabProps> = ({
   const topologyControl =
     filteredBySearch.length > 0 && !loadError ? (
       <span className="rollout-list-page__topology-link">{topologyLink(topologyUrl, t)}</span>
-    ) : null;
-
-  const columnAndTopologyControls =
-    hasRollouts || topologyControl ? (
-      <span className="rollout-list-page__column-controls">
-        {hasRollouts ? columnManagement : null}
-        {topologyControl}
-      </span>
     ) : undefined;
 
   return (
@@ -245,7 +237,8 @@ const RolloutList: React.FC<RolloutListTabProps> = ({
         {(hasRollouts || !hideNameLabelFilters) && (
           <GitOpsListPageToolbar
             filters={listPageFilter}
-            columnManagement={columnAndTopologyControls}
+            columnManagement={hasRollouts ? columnManagement : undefined}
+            actions={topologyControl}
             pagination={
               itemCount > 0 && !loadError ? (
                 <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
