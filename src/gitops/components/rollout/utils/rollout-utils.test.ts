@@ -30,9 +30,7 @@ describe('matchesSelectedStatusPhase', () => {
   });
 
   it('keeps rows whose phase is in the selection', () => {
-    expect(
-      matchesSelectedStatusPhase([RolloutStatus.Healthy], RolloutStatus.Healthy),
-    ).toBe(true);
+    expect(matchesSelectedStatusPhase([RolloutStatus.Healthy], RolloutStatus.Healthy)).toBe(true);
     expect(
       matchesSelectedStatusPhase(
         [RolloutStatus.Healthy, RolloutStatus.Degraded],
@@ -42,9 +40,9 @@ describe('matchesSelectedStatusPhase', () => {
   });
 
   it('excludes rows with a different phase', () => {
-    expect(
-      matchesSelectedStatusPhase([RolloutStatus.Healthy], RolloutStatus.Progressing),
-    ).toBe(false);
+    expect(matchesSelectedStatusPhase([RolloutStatus.Healthy], RolloutStatus.Progressing)).toBe(
+      false,
+    );
   });
 
   it('excludes rows with a missing phase when a status is selected', () => {

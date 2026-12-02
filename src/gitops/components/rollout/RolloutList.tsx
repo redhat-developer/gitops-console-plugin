@@ -486,8 +486,7 @@ const getFilters = (t: (key: string) => string): RowFilter[] => [
     filterGroupName: t('Rollout Status'),
     type: 'rollout-status',
     reducer: (rollout) => rollout.status?.phase,
-    filter: (input, rollout) =>
-      matchesSelectedStatusPhase(input.selected, rollout?.status?.phase),
+    filter: (input, rollout) => matchesSelectedStatusPhase(input.selected, rollout?.status?.phase),
     items: [
       { id: RolloutStatus.Healthy, title: RolloutStatus.Healthy },
       { id: RolloutStatus.Paused, title: RolloutStatus.Paused },

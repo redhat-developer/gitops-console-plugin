@@ -1,7 +1,9 @@
 .gitops-list-page-toolbar {
+  position: relative;
+  z-index: var(--pf-t--global--z-index--sm, 200);
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--pf-t--global--spacer--sm);
   margin-bottom: 0;
   width: 100%;
@@ -23,18 +25,24 @@
 
     .pf-v6-c-toolbar__content:first-child,
     .pf-c-toolbar__content:first-child {
+      display: contents;
+    }
+
+    .pf-v6-c-toolbar__content:first-child > .pf-v6-c-toolbar__content-section,
+    .pf-c-toolbar__content:first-child > .pf-c-toolbar__content-section {
+      display: flex;
       flex: 0 1 auto;
+      align-items: center;
       width: auto;
       max-width: 100%;
       min-width: 0;
       order: 1;
-      padding-inline: 0;
-      padding-block: 0;
     }
 
     .pf-v6-c-toolbar__content-section,
     .pf-c-toolbar__content-section {
       flex-wrap: wrap;
+      align-items: center;
       width: auto;
       max-width: 100%;
       row-gap: var(--pf-t--global--spacer--sm);
@@ -48,26 +56,57 @@
       padding-inline: 0;
       padding-block-end: 0;
     }
+
+    .pf-v6-c-toolbar__expandable-content.pf-m-expanded,
+    .pf-c-toolbar__expandable-content.pf-m-expanded {
+      position: static;
+      inset: auto;
+      flex: 1 1 100%;
+      width: 100%;
+      max-width: 100%;
+      order: 3;
+      z-index: auto;
+      background-color: var(--pf-t--global--background--color--primary--default);
+      background-image: none;
+      border-block-end: none;
+    }
   }
 
   &__columns {
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
-    align-self: flex-start;
     order: 2;
     gap: var(--pf-t--global--spacer--xs);
-    min-height: var(--pf-t--global--spacer--2xl);
+
+    // Tooltip wrappers + plain icon buttons share one vertical center with the filter toggle.
+    > * {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .pf-v6-c-button,
+    .pf-c-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .pf-v6-c-button__icon,
+    .pf-c-button__icon,
+    .pf-v6-svg,
+    svg {
+      display: block;
+    }
   }
 
   &__actions {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    align-self: flex-start;
     order: 2;
     margin-inline-start: auto;
-    min-height: var(--pf-t--global--spacer--2xl);
   }
 
   &__pagination {
@@ -75,14 +114,5 @@
     flex: 1 0 100%;
     justify-content: flex-end;
     order: 3;
-  }
-}
-
-.gitops-list-page-toolbar:not(:has(.pf-v6-c-toolbar)):not(:has(.pf-c-toolbar)) {
-  align-items: center;
-
-  .gitops-list-page-toolbar__columns,
-  .gitops-list-page-toolbar__actions {
-    min-height: 0;
   }
 }
