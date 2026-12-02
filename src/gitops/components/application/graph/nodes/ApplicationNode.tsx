@@ -3,14 +3,13 @@ import { observer } from 'mobx-react';
 
 import SvgTextWithOverflow from '@gitops/components/graph/SvgTextWithOverflow';
 import { ARGO_GRAY4_COLOR } from '@gitops/components/shared/colors';
-import { dangerColor, successColor, warningColor } from '@gitops/utils/components/Icons/Icons';
+import { dangerColor, GreenCheckCircleIcon, successColor, warningColor } from '@gitops/utils/components/Icons/Icons';
 import { HealthStatus, SyncStatus } from '@gitops/utils/constants';
 import { t } from '@gitops/utils/hooks/useGitOpsTranslation';
 import ApplicationIcon from '@images/resources/application.svg';
 import { Tooltip } from '@patternfly/react-core';
 import {
   ArrowCircleUpIcon,
-  CheckCircleIcon,
   CircleNotchIcon,
   GhostIcon,
   HeartBrokenIcon,
@@ -43,7 +42,7 @@ const ApplicationHealthStatusIcon = ({ status }: { status: HealthStatus }) => {
   let icon = null;
   switch (status) {
     case HealthStatus.HEALTHY:
-      icon = <HeartIcon style={{ color: `${successColor}` }} />;
+      icon = <HeartIcon style={{ fill: `${successColor}` }} />;
       break;
     case HealthStatus.MISSING:
       icon = <GhostIcon style={{ fill: `${warningColor}` }} />;
@@ -88,7 +87,7 @@ const ApplicationSyncStatusIcon = ({ status }: { status: SyncStatus }) => {
   let icon = null;
   switch (status) {
     case SyncStatus.SYNCED:
-      icon = <CheckCircleIcon style={{ fill: successColor }} />;
+      icon = <GreenCheckCircleIcon />;
       break;
     case SyncStatus.OUT_OF_SYNC:
       icon = (
