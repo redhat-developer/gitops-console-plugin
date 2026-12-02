@@ -1,4 +1,4 @@
-import { isDeploying } from './rollout-utils';
+import { isDeploying, matchesSelectedStatusPhase, RolloutStatus } from './rollout-utils';
 
 describe('isDeploying', () => {
   it('returns true for Progressing', () => {
@@ -19,5 +19,34 @@ describe('isDeploying', () => {
 
   it('returns false for missing phase', () => {
     expect(isDeploying({ status: {} } as any)).toMatchInlineSnapshot(`false`);
+  });
+});
+
+describe('matchesSelectedStatusPhase', () => {
+  it('passes all rows when nothing is selected', () => {
+    expect(matchesSelectedStatusPhase([], RolloutStatus.Healthy)).toBe(true);
+    expect(matchesSelectedStatusPhase(undefined, undefined)).toBe(true);
+    expect(matchesSelectedStatusPhase([], undefined)).toBe(true);
+  });
+
+  it('keeps rows whose phase is in the selection', () => {
+    expect(matchesSelectedStatusPhase([RolloutStatus.Healthy], RolloutStatus.Healthy)).toBe(true);
+    expect(
+      matchesSelectedStatusPhase(
+        [RolloutStatus.Healthy, RolloutStatus.Degraded],
+        RolloutStatus.Degraded,
+      ),
+    ).toBe(true);
+  });
+
+  it('excludes rows with a different phase', () => {
+    expect(matchesSelectedStatusPhase([RolloutStatus.Healthy], RolloutStatus.Progressing)).toBe(
+      false,
+    );
+  });
+
+  it('excludes rows with a missing phase when a status is selected', () => {
+    expect(matchesSelectedStatusPhase([RolloutStatus.Healthy], undefined)).toBe(false);
+    expect(matchesSelectedStatusPhase([RolloutStatus.Healthy], '')).toBe(false);
   });
 });

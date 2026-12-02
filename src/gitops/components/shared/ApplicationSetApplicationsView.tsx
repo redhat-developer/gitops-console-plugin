@@ -9,7 +9,11 @@ import { DataViewTh, DataViewTr } from '@patternfly/react-data-view/dist/esm/Dat
 
 import { ApplicationSetGraphView } from '../appset/graph/ApplicationSetGraphView';
 
-import { type GitOpsDataViewPagination, GitOpsDataViewTable } from './DataView';
+import {
+  type GitOpsDataViewPagination,
+  GitOpsDataViewTable,
+  GitOpsListPagination,
+} from './DataView';
 import { GitOpsListPageToolbar } from './GitOpsListPageToolbar';
 import GitOpsViewSwitcher from './GitOpsViewSwitcher';
 import { APPLICATION_SET_APPLICATIONS_VIEW_SETTING_KEY, GitOpsViewType } from './GitOpsViewType';
@@ -117,6 +121,11 @@ const ApplicationSetApplicationsView: React.FC<ApplicationSetApplicationsViewPro
                 testId="application-set-applications-view-switcher"
               />
             }
+            pagination={
+              isListView && itemCount > 0 && !isError ? (
+                <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+              ) : undefined
+            }
           />
         </StackItem>
         <StackItem isFilled className="gitops-graph-list-view__content">
@@ -137,6 +146,7 @@ const ApplicationSetApplicationsView: React.FC<ApplicationSetApplicationsViewPro
                 isError={isError}
                 itemCount={itemCount}
                 pagination={pagination}
+                showTopPagination={false}
                 activeState={
                   // eslint-disable-next-line no-nested-ternary
                   isError

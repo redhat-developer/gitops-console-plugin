@@ -1,12 +1,26 @@
-// Keep top/bottom pagination aligned horizontally. PatternFly's bottom
-// variant adds spacer--sm inline padding that the top (toolbar) pager does not.
 .gitops-data-view-table {
-  .pf-v6-c-toolbar__item.pf-m-pagination .pf-v6-c-pagination.pf-m-bottom {
-    padding-inline-start: 0;
-    padding-inline-end: 0;
+  .pf-v6-l-stack {
+    height: auto;
   }
 
-  // Opaque sticky Name/Actions so middle columns don't show through.
+  &__pagination {
+    display: flex;
+    justify-content: flex-end;
+
+    &--top {
+      margin-block-end: var(--pf-t--global--spacer--sm);
+    }
+
+    &--bottom {
+      margin-block-start: var(--pf-t--global--spacer--sm);
+
+      .pf-v6-c-pagination.pf-m-bottom {
+        padding-inline-start: 0;
+        padding-inline-end: 0;
+      }
+    }
+  }
+
   .pf-v6-c-table .pf-v6-c-table__sticky-cell {
     --pf-v6-c-table__sticky-cell--BackgroundColor: var(
       --pf-t--global--background--color--sticky--default,
@@ -15,7 +29,6 @@
     background-color: var(--pf-v6-c-table__sticky-cell--BackgroundColor);
   }
 
-  // Stop sideways scroll when name/actions folds meet.
   &--folds-meet .pf-v6-c-scroll-inner-wrapper {
     overflow-x: hidden;
   }

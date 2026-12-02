@@ -40,6 +40,7 @@ import {
 } from '../shared/ColumnManagement';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from '../shared/DataView';
@@ -238,7 +239,15 @@ const ImageUpdaterList: React.FC<ImageUpdaterListTabProps> = ({
       )}
       <ListPageBody>
         {hasItems && (
-          <GitOpsListPageToolbar filters={listPageFilter} columnManagement={columnManagement} />
+          <GitOpsListPageToolbar
+            filters={listPageFilter}
+            columnManagement={columnManagement}
+            pagination={
+              itemCount > 0 && !loadError ? (
+                <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+              ) : undefined
+            }
+          />
         )}
         <GitOpsDataViewTable
           columns={visibleColumnsDV}
@@ -250,6 +259,7 @@ const ImageUpdaterList: React.FC<ImageUpdaterListTabProps> = ({
           errorState={error || undefined}
           itemCount={itemCount}
           pagination={pagination}
+          showTopPagination={!hasItems}
         />
       </ListPageBody>
     </div>

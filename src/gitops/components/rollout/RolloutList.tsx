@@ -37,6 +37,7 @@ import {
 } from '../shared/ColumnManagement';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from '../shared/DataView';
@@ -55,7 +56,7 @@ import {
 
 import { useRolloutActionsProvider } from './hooks/useRolloutActionsProvider';
 import { RolloutKind, RolloutModel } from './model/RolloutModel';
-import { RolloutStatus } from './utils/rollout-utils';
+import { matchesSelectedStatusPhase, RolloutStatus } from './utils/rollout-utils';
 import { topologyLink } from './utils/TopologyLink';
 import { RolloutStatusFragment } from './RolloutStatus';
 
@@ -214,14 +215,6 @@ const RolloutList: React.FC<RolloutListTabProps> = ({
   const topologyControl =
     filteredBySearch.length > 0 && !loadError ? (
       <span className="rollout-list-page__topology-link">{topologyLink(topologyUrl, t)}</span>
-    ) : null;
-
-  const columnAndTopologyControls =
-    hasRollouts || topologyControl ? (
-      <span className="rollout-list-page__column-controls">
-        {hasRollouts ? columnManagement : null}
-        {topologyControl}
-      </span>
     ) : undefined;
 
   return (
@@ -244,7 +237,13 @@ const RolloutList: React.FC<RolloutListTabProps> = ({
         {(hasRollouts || !hideNameLabelFilters) && (
           <GitOpsListPageToolbar
             filters={listPageFilter}
-            columnManagement={columnAndTopologyControls}
+            columnManagement={hasRollouts ? columnManagement : undefined}
+            actions={topologyControl}
+            pagination={
+              itemCount > 0 && !loadError ? (
+                <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+              ) : undefined
+            }
           />
         )}
         <GitOpsDataViewTable
@@ -257,6 +256,7 @@ const RolloutList: React.FC<RolloutListTabProps> = ({
           errorState={error || undefined}
           itemCount={itemCount}
           pagination={pagination}
+          showTopPagination={!(hasRollouts || !hideNameLabelFilters)}
         />
       </ListPageBody>
     </>
@@ -486,13 +486,7 @@ const getFilters = (t: (key: string) => string): RowFilter[] => [
     filterGroupName: t('Rollout Status'),
     type: 'rollout-status',
     reducer: (rollout) => rollout.status?.phase,
-    filter: (input, rollout) => {
-      if (input.selected?.length && rollout?.status?.phase) {
-        return input.selected.includes(rollout.status.phase);
-      } else {
-        return true;
-      }
-    },
+    filter: (input, rollout) => matchesSelectedStatusPhase(input.selected, rollout?.status?.phase),
     items: [
       { id: RolloutStatus.Healthy, title: RolloutStatus.Healthy },
       { id: RolloutStatus.Paused, title: RolloutStatus.Paused },

@@ -33,7 +33,11 @@ import {
   buildManagedDataViewColumns,
   useGitOpsManagedDataView,
 } from '../shared/ColumnManagement';
-import { GitOpsDataViewTable, useGitOpsListPagePagination } from '../shared/DataView';
+import {
+  GitOpsDataViewTable,
+  GitOpsListPagination,
+  useGitOpsListPagePagination,
+} from '../shared/DataView';
 import { GitOpsListPageToolbar } from '../shared/GitOpsListPageToolbar';
 
 type ApplicationDetailsTabProps = RouteComponentProps<{
@@ -214,6 +218,11 @@ export const SourceList: React.FC<SourceListProps> = ({ sources, obj, argoServer
           ) : undefined
         }
         columnManagement={columnManagement}
+        pagination={
+          itemCount > 0 ? (
+            <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+          ) : undefined
+        }
       />
       <GitOpsDataViewTable
         rows={visibleRows}
@@ -223,6 +232,7 @@ export const SourceList: React.FC<SourceListProps> = ({ sources, obj, argoServer
         isEmpty={sources.length === 0}
         itemCount={itemCount}
         pagination={pagination}
+        showTopPagination={false}
       />
     </>
   );

@@ -27,6 +27,7 @@ import { ImageUpdaterKind, ImageUpdaterRecentUpdate } from '../../models/ImageUp
 import { useGitOpsTranslation } from '../../utils/hooks/useGitOpsTranslation';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from '../shared/DataView';
@@ -105,7 +106,14 @@ const ImageUpdaterRecentUpdatesTab: React.FC<ImageUpdaterRecentUpdatesTabProps> 
         <Title headingLevel="h2" className="co-section-heading">
           {t('Recent Updates')}
         </Title>
-        <GitOpsListPageToolbar columnManagement={columnManagement} />
+        <GitOpsListPageToolbar
+          columnManagement={columnManagement}
+          pagination={
+            itemCount > 0 ? (
+              <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+            ) : undefined
+          }
+        />
         <GitOpsDataViewTable
           rows={visibleRows}
           columns={columns}
@@ -114,6 +122,7 @@ const ImageUpdaterRecentUpdatesTab: React.FC<ImageUpdaterRecentUpdatesTabProps> 
           isEmpty={sortedUpdates.length === 0}
           itemCount={itemCount}
           pagination={pagination}
+          showTopPagination={false}
         />
       </PageSection>
     </div>

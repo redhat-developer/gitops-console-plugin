@@ -26,6 +26,7 @@ import { Tbody, Td, ThProps, Tr } from '@patternfly/react-table';
 
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from '../../shared/DataView';
@@ -114,6 +115,11 @@ const HistoryList: React.FC<HistoryListProps> = ({ history, obj }) => {
           ) : undefined
         }
         columnManagement={columnManagement}
+        pagination={
+          itemCount > 0 ? (
+            <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+          ) : undefined
+        }
       />
       <GitOpsDataViewTable
         rows={visibleRows}
@@ -123,6 +129,7 @@ const HistoryList: React.FC<HistoryListProps> = ({ history, obj }) => {
         isEmpty={displayHistory.length === 0}
         itemCount={itemCount}
         pagination={pagination}
+        showTopPagination={false}
       />
     </div>
   );
