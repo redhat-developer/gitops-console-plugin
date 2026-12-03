@@ -20,8 +20,8 @@ The **ImageUpdaters** page is available when the ImageUpdater custom resource de
 The ImageUpdaters list page includes:
 
 * **Filtering**: Filter ImageUpdaters by:
-  * **Apps**: Has Apps, No Apps
-  * **Ready**: Ready, Not Ready
+  * **Applications**: Has applications, No applications
+  * **Ready**: Ready, Not ready
 * **Search**: Use the search field to match by **Name** or **Label**. Choose the mode from the dropdown next to the field.
 * **Create action**: Click **Create ImageUpdater** to open the YAML editor with a default ImageUpdater template
 * **Pagination**: Browse results in pages of 10, 20, 50, or 100 items (default 50). Search and filters change which rows are included. See [Filter, search, and paginate resources](filter-resources.md).
@@ -36,11 +36,11 @@ The ImageUpdaters list page includes:
 | --- | --- | --- |
 | **Name** | Always shown | ImageUpdater name, with a link to the details page. |
 | **Namespace** | Shown by default when viewing all projects | Namespace of the ImageUpdater. Available only when viewing all projects. |
-| **Apps** | Shown by default | Applications managed by the ImageUpdater. |
+| **Applications** | Shown by default | Applications managed by the ImageUpdater. |
 | **Images** | Shown by default | Images managed by the ImageUpdater. |
+| **Last checked** | Shown by default | Last time the controller checked for image updates. |
 | **Ready** | Shown by default | Ready status of the ImageUpdater. |
-| **Labels** | Shown by default | ImageUpdater labels. |
-| **Last Checked** | Additional | Last check timestamp. |
+| **Age** | Shown by default | Time since the ImageUpdater was created. Hover to see the exact creation date. |
 | **Actions** | Always shown | Row kebab menu. |
 
 For more details on how to show or hide columns, restore defaults, or reset column widths, see [Manage table columns](manage-columns.md).
@@ -66,47 +66,39 @@ The details page includes the following tabs.
 
 ### Details tab
 
-The **Details** tab summarizes identity and ImageUpdater status.
+The **Details** tab summarizes identity and ImageUpdater status in two sections.
 
-Section title: **ImageUpdater details**.
-
-**Summary (left)**
+**Summary**
 
 * **Name**
 * **Namespace**
-* **Labels**, with **Edit**
-* **Annotations**
-* **Created at**
+* **Age**: Time since the ImageUpdater was created. Hover to see the exact creation date.
 
-**Status and configuration (right)**
+**Controller status**
 
+* **Applications matched**: Number of applications matched by this ImageUpdater
+* **Images managed**: Number of images eligible for update checking
+* **Last registry check**: When the controller last checked for image updates
+* **Last update applied**: When the controller last performed an image update
 * **Ready**: Whether the last reconciliation completed without errors (**True** or **False**)
-* **Applications Matched**: Number of applications matched by this ImageUpdater
-* **Images Managed**: Number of images eligible for update checking
-* **Last Checked At**: When the controller last checked for image updates
-* **Last Updated At**: When the controller last performed an image update
-* **Observed Generation**: Generation of the resource that was last reconciled
+* **Created at**: When the ImageUpdater resource was created
 
-**Conditions**
-
-When the ImageUpdater reports status conditions, a **Conditions** section appears below the summary. Use this table to diagnose reconciliation problems. Common condition types include **Ready**, **Reconciling**, and **Error**.
-
-![ImageUpdater Conditions section](assets/pics/imageupdater-conditions.png)
+> **NOTE**
+>
+> Conditions and observed generation are no longer shown on the Details tab. To inspect individual status conditions, use the **YAML** tab.
 
 ### Recent Updates tab
 
 The **Recent Updates** tab shows image updates from the most recent reconciliation cycle in a paginated, sortable table.
 
-Section title: **Recent Updates**.
-
-| Column | Description |
-| --- | --- |
-| **Alias** | Image alias from the ImageUpdater configuration. |
-| **Image** | Container image that was updated. |
-| **New Version** | New image version written by the updater. |
-| **Apps Updated** | Number of applications updated for this change. |
-| **Updated At** | When the update was recorded. |
-| **Message** | Status or detail message for the update. |
+| Column | Default | Description |
+| --- | --- | --- |
+| **When** | Shown by default | When the update was recorded. |
+| **Image** | Shown by default | Container image that was updated. |
+| **Alias** | Always shown | Image alias from the ImageUpdater configuration. |
+| **New version** | Shown by default | New image version written by the updater. |
+| **Apps updated** | Shown by default | Number of applications updated for this change. |
+| **Message** | Additional | Status or detail message for the update. |
 
 If no updates were recorded in the last cycle, the tab shows an empty state. See [Filter, search, and paginate resources](filter-resources.md) and [Troubleshooting](troubleshooting.md).
 
