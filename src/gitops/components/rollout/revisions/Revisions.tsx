@@ -298,7 +298,9 @@ const getRowsDV = (
             </div>
           ),
         },
-        replicaSet?.replicaSet ? getAgeInMinutes(replicaSet.replicaSet.metadata?.creationTimestamp) + 'm': '',
+        replicaSet?.replicaSet
+          ? getAgeInMinutes(replicaSet.replicaSet.metadata?.creationTimestamp) + 'm'
+          : '',
         getStatusSection(replicaSet.statuses),
         {
           cell: (

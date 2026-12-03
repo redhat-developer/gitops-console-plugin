@@ -26,6 +26,7 @@ import {
 } from '../shared/ColumnManagement';
 import {
   GitOpsDataViewTable,
+  GitOpsListPagination,
   useGitOpsDataViewSort,
   useGitOpsListPagePagination,
 } from '../shared/DataView';
@@ -177,6 +178,11 @@ const ProjectRolesTab: React.FC<ProjectRolesTabProps> = ({ obj }) => {
       <GitOpsListPageToolbar
         filters={argoCDUrl ? <ArgoCDLink href={argoCDUrl} /> : undefined}
         columnManagement={columnManagement}
+        pagination={
+          itemCount > 0 ? (
+            <GitOpsListPagination itemCount={itemCount} pagination={pagination} />
+          ) : undefined
+        }
       />
       <GitOpsDataViewTable
         columns={columns}
@@ -186,6 +192,7 @@ const ProjectRolesTab: React.FC<ProjectRolesTabProps> = ({ obj }) => {
         emptyState={empty}
         itemCount={itemCount}
         pagination={pagination}
+        showTopPagination={false}
       />
     </PageSection>
   );
