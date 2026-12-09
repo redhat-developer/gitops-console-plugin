@@ -20,6 +20,22 @@ const tableHasSavedWidths = (
   tableID: string,
 ): boolean => Boolean(columnWidths?.[tableID] && Object.keys(columnWidths[tableID]).length > 0);
 
+/**
+ * Remove one table's widths. Always returns an object (possibly `{}`) —
+ * Console user-settings skip `undefined` writes. Matches Console reset.
+ */
+export const clearTableWidths = (
+  previous: GitOpsColumnWidthSettings | undefined,
+  tableID: string,
+): GitOpsColumnWidthSettings => {
+  if (!previous) {
+    return {};
+  }
+  const remaining = { ...previous };
+  delete remaining[tableID];
+  return remaining;
+};
+
 type UseGitOpsDataViewResizableColumnsOptions = {
   columns: DataViewTh[];
   tableID?: string;
@@ -43,7 +59,7 @@ export const useGitOpsDataViewResizableColumns = ({
   tableColumnsKey: string;
 } => {
   const enabled = Boolean(tableID && isResizable);
-  // `undefined` default so an empty object is not written to settings.
+  // Default `undefined` avoids writing on first load; Reset writes `{}` via clearTableWidths.
   const [columnWidths, setColumnWidths, widthsLoaded] = useUserSettings<
     GitOpsColumnWidthSettings | undefined
   >(GITOPS_COLUMN_WIDTH_SETTING_KEY, undefined, enabled);
@@ -149,14 +165,7 @@ export const useGitOpsResetColumnWidths = (
   );
 
   const resetColumnWidths = React.useCallback(() => {
-    setColumnWidths((previous) => {
-      if (!previous?.[tableID]) {
-        return previous;
-      }
-      const remaining = { ...previous };
-      delete remaining[tableID];
-      return Object.keys(remaining).length > 0 ? remaining : undefined;
-    });
+    setColumnWidths((previous) => clearTableWidths(previous, tableID));
   }, [setColumnWidths, tableID]);
 
   return {
