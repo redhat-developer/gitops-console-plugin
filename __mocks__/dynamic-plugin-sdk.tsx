@@ -16,6 +16,7 @@ export type K8sResourceCommon = {
 };
 
 export const k8sListItems = jest.fn();
+export const consoleFetch = jest.fn();
 
 export const K8sResourceConditionStatus = {
   True: 'True',
