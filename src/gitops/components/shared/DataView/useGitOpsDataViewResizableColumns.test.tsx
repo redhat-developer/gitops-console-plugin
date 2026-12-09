@@ -145,6 +145,7 @@ describe('useGitOpsDataViewResizableColumns', () => {
 
   it('bumps resetEpoch once when saved widths go from present to absent', () => {
     const setColumnWidths = jest.fn();
+    // After Reset, clearTableWidths persists `{}` (not undefined).
     let widths: Record<string, Record<string, number>> | undefined = { apps: { name: 200 } };
     mockUseUserSettings.mockImplementation(() => [widths, setColumnWidths, true]);
 
@@ -155,7 +156,7 @@ describe('useGitOpsDataViewResizableColumns', () => {
     });
     expect(getResult().resetEpoch).toBe(0);
 
-    widths = undefined;
+    widths = {};
     rerender({ columns: baseColumns, tableID: 'apps', isResizable: true });
     expect(getResult().resetEpoch).toBe(1);
 
