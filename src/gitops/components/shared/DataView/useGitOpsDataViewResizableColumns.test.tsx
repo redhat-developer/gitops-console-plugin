@@ -8,6 +8,7 @@ import type { DataViewTh } from '@patternfly/react-data-view/dist/esm/DataViewTa
 import { getGitOpsDataViewColumnId } from './gitOpsDataViewColumnId';
 import { isDataViewThObject } from './gitOpsDataViewGuards';
 import {
+  clearTableWidths,
   GITOPS_COLUMN_WIDTH_SETTING_KEY,
   useGitOpsDataViewResizableColumns,
   useGitOpsResetColumnWidths,
@@ -144,6 +145,7 @@ describe('useGitOpsDataViewResizableColumns', () => {
 
   it('bumps resetEpoch once when saved widths go from present to absent', () => {
     const setColumnWidths = jest.fn();
+    // After Reset, clearTableWidths persists `{}` (not undefined).
     let widths: Record<string, Record<string, number>> | undefined = { apps: { name: 200 } };
     mockUseUserSettings.mockImplementation(() => [widths, setColumnWidths, true]);
 
@@ -154,7 +156,7 @@ describe('useGitOpsDataViewResizableColumns', () => {
     });
     expect(getResult().resetEpoch).toBe(0);
 
-    widths = undefined;
+    widths = {};
     rerender({ columns: baseColumns, tableID: 'apps', isResizable: true });
     expect(getResult().resetEpoch).toBe(1);
 
@@ -164,12 +166,24 @@ describe('useGitOpsDataViewResizableColumns', () => {
   });
 });
 
+describe('clearTableWidths', () => {
+  it('keeps other tables and returns {} when clearing the last table', () => {
+    expect(clearTableWidths({ apps: { name: 200 }, other: { name: 100 } }, 'apps')).toEqual({
+      other: { name: 100 },
+    });
+    // Must be {} not undefined — Console user-settings drop undefined writes.
+    expect(clearTableWidths({ apps: { name: 200 } }, 'apps')).toEqual({});
+    expect(clearTableWidths(undefined, 'apps')).toEqual({});
+    expect(clearTableWidths({ other: { name: 100 } }, 'apps')).toEqual({ other: { name: 100 } });
+  });
+});
+
 describe('useGitOpsResetColumnWidths', () => {
   beforeEach(() => {
     mockUseUserSettings.mockReset();
   });
 
-  it('removes the table entry and collapses to undefined when empty', () => {
+  it('removes the table entry and writes {} when it was the last entry', () => {
     const setColumnWidths = jest.fn();
     mockUseUserSettings.mockReturnValue([
       { apps: { name: 200 }, other: { name: 100 } },
@@ -195,7 +209,7 @@ describe('useGitOpsResetColumnWidths', () => {
     expect(updater({ apps: { name: 200 }, other: { name: 100 } })).toEqual({
       other: { name: 100 },
     });
-    expect(updater({ apps: { name: 200 } })).toBeUndefined();
+    expect(updater({ apps: { name: 200 } })).toEqual({});
     unmountComponentAtNode(container);
   });
 });
