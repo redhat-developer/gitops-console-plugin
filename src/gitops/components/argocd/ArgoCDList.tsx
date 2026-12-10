@@ -173,19 +173,19 @@ const ArgoCDList: React.FC<ArgoCDListTabProps> = ({
     if (searchQuery) {
       return (
         <>
-          {t('No ArgoCD Instances match the search filter')}{' '}
+          {t('No ArgoCDs match the search filter')}{' '}
           <strong>&quot;{searchQuery}&quot;</strong>
           .
           <br />
           {t(
-            'Try removing the filter or searching for a different term to see more ArgoCD Instances.',
+            'Try removing the filter or searching for a different term to see more ArgoCDs.',
           )}
         </>
       );
     }
     return effectiveNamespace
-      ? t('There are no ArgoCD Instances in this namespace.')
-      : t('There are no ArgoCD Instances in all namespaces.');
+      ? t('There are no ArgoCDs in this namespace.')
+      : t('There are no ArgoCDs in all namespaces.');
   };
 
   const empty = (
@@ -195,7 +195,7 @@ const ArgoCDList: React.FC<ArgoCDListTabProps> = ({
           <EmptyState
             headingLevel="h4"
             icon={CubesIcon}
-            titleText={searchQuery ? t('No matching ArgoCD Instances') : t('No ArgoCD Instances')}
+            titleText={searchQuery ? t('No matching ArgoCDs') : t('No ArgoCDs')}
           >
             <EmptyStateBody>{getEmptyStateBody()}</EmptyStateBody>
           </EmptyState>
@@ -210,7 +210,7 @@ const ArgoCDList: React.FC<ArgoCDListTabProps> = ({
           <ErrorState
             titleText={t('Unable to load data')}
             bodyText={t(
-              'There was an error retrieving ArgoCD Instances. Check your connection and reload the page.',
+              'There was an error retrieving ArgoCDs. Check your connection and reload the page.',
             )}
           />
         </Td>
@@ -233,7 +233,7 @@ const ArgoCDList: React.FC<ArgoCDListTabProps> = ({
     <div>
       {showTitle == undefined && (
         <ListPageHeader
-          title={t('ArgoCD Instances')}
+          title={t('ArgoCDs')}
           helpText={
             location.pathname?.includes('openshift-gitops-operator') ? (
               <ShowOperandsInAllNamespacesRadioGroup />
@@ -287,6 +287,15 @@ export const sortData = (
       case 'age':
         aValue = a.metadata?.creationTimestamp || '';
         bValue = b.metadata?.creationTimestamp || '';
+        break;
+      case 'status':
+        aValue = getArgoCDStatus(a);
+        bValue = getArgoCDStatus(b);
+        break;
+      case 'version':
+        aValue = a.spec?.version || '';
+        bValue = b.spec?.version || '';
+        break;
       default:
         return 0;
     }

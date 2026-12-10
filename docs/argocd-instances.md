@@ -1,8 +1,8 @@
-# ArgoCD Instances in the GitOps Console
+# ArgoCDs in the GitOps Console
 
 The GitOps Console plugin provides list and details pages for Argo CD custom resources (ArgoCD instances) in the OpenShift web console. You can search and filter instances, create them from a YAML template, and review component health and SSO configuration.
 
-The **ArgoCD Instances** page is available when the ArgoCD custom resource definition is installed on the cluster.
+The **ArgoCDs** page is available when the ArgoCD custom resource definition is installed on the cluster.
 
 ## Prerequisites
 
@@ -13,11 +13,11 @@ The **ArgoCD Instances** page is available when the ArgoCD custom resource defin
 
 ## List page
 
-1. In the **Administrator** or **Core platform** perspective, navigate to **GitOps** → **ArgoCD Instances**.
+1. In the **Administrator** or **Core platform** perspective, navigate to **GitOps** → **ArgoCDs**.
 
 2. Optional: Use the **Project** dropdown to limit the list to one project (namespace), or choose all projects.
 
-The ArgoCD Instances list page includes:
+The ArgoCDs list page includes:
 
 * **Filtering**: Filter by **Status**: Healthy, Progressing, Degraded, Unknown. Status is derived from the operator-reported lifecycle phase (Available, Pending, Failed, Unknown) of the ArgoCD resource.
 * **Search**: Use the search field to match by **Name** or **Label**. Choose the mode from the dropdown next to the field.
@@ -46,9 +46,9 @@ From the row kebab, you can:
 * **Edit ArgoCD** (opens the YAML editor)
 * **Delete ArgoCD**
 
-## ArgoCD instance details page
+## ArgoCD details page
 
-1. From the ArgoCD Instances list, click an instance name.
+1. From the ArgoCDs list, click an instance name.
 
 2. Use the page header **Actions** menu for the same edit and delete actions as the list.
 

@@ -3,7 +3,7 @@ import { RouteComponentProps } from 'react-router';
 import classNames from 'classnames';
 
 import ExternalLink from '@gitops/utils/components/ExternalLink/ExternalLink';
-import { ResourceLink, Timestamp } from '@openshift-console/dynamic-plugin-sdk';
+import { ResourceLink } from '@openshift-console/dynamic-plugin-sdk';
 import {
   DescriptionList,
   Flex,
@@ -13,9 +13,15 @@ import {
   Title,
 } from '@patternfly/react-core';
 
-import { ArgoCDKind, ArgoCDStatus as ArgoCDStatusFields } from '../../models/ArgoCDModel';
+import {
+  ArgoCDKind,
+  ArgoCDModel,
+  ArgoCDStatus as ArgoCDStatusFields,
+} from '../../models/ArgoCDModel';
 import { useGitOpsTranslation } from '../../utils/hooks/useGitOpsTranslation';
-import { DetailsDescriptionGroup } from '../shared/BaseDetailsSummary/BaseDetailsSummary';
+import BaseDetailsSummary, {
+  DetailsDescriptionGroup,
+} from '../shared/BaseDetailsSummary/BaseDetailsSummary';
 
 import { ArgoCDStatus, toArgoCDStatus } from './argoCDListFilters';
 
@@ -97,21 +103,13 @@ const ArgoCDDetailsTab: React.FC<ArgoCDDetailsTabProps> = ({ obj }) => {
         >
           <Flex flex={{ default: 'flex_2' }}>
             <FlexItem fullWidth={{ default: 'fullWidth' }}>
+              <BaseDetailsSummary obj={obj} model={ArgoCDModel} showOwner={false} />
+            </FlexItem>
+          </Flex>
+
+          <Flex flex={{ default: 'flex_2' }} direction={{ default: 'column' }}>
+            <FlexItem>
               <DescriptionList className="pf-v6-c-description-list">
-                <DetailsDescriptionGroup
-                  title={t('Name')}
-                  help={t('Name must be unique within a namespace.')}
-                >
-                  {obj.metadata?.name}
-                </DetailsDescriptionGroup>
-
-                <DetailsDescriptionGroup
-                  title={t('Namespace')}
-                  help={t('Namespace defines the space within which each name must be unique.')}
-                >
-                  {obj.metadata?.namespace}
-                </DetailsDescriptionGroup>
-
                 <DetailsDescriptionGroup
                   title={t('Server')}
                   help={t('The hostname of the Argo CD server, once provisioned.')}
@@ -164,15 +162,6 @@ const ArgoCDDetailsTab: React.FC<ArgoCDDetailsTabProps> = ({ obj }) => {
                   ) : (
                     '-'
                   )}
-                </DetailsDescriptionGroup>
-
-                <DetailsDescriptionGroup
-                  title={t('Created at')}
-                  help={t(
-                    'Time is a wrapper around time. Time which supports correct marshaling to YAML and JSON.',
-                  )}
-                >
-                  <Timestamp timestamp={obj?.metadata?.creationTimestamp} />
                 </DetailsDescriptionGroup>
               </DescriptionList>
             </FlexItem>

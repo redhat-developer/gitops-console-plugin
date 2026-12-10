@@ -54,8 +54,8 @@ const ArgoCDNavPage: React.FC<ArgoCDPageProps> = ({ name, namespace, kind }) => 
         namespace={namespace}
         name={name}
         actions={actions}
-        iconText="AC"
-        iconTitle="Argo CD Instance"
+        iconText="ACD"
+        iconTitle="ArgoCD"
       />
       {/* eslint-disable-next-line no-nested-ternary */}
       {loaded && !loadError ? (

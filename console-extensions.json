@@ -370,7 +370,7 @@
     "type": "console.navigation/resource-ns",
     "properties": {
       "id": "argocd",
-      "name": "ArgoCD Instances",
+      "name": "ArgoCDs",
       "perspective": "admin",
       "section": "gitops-navigation-section",
       "model": {
