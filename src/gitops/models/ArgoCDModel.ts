@@ -1,3 +1,4 @@
+import { modelToRef } from '@gitops/utils/utils';
 import type {
   K8sModel,
   K8sResourceCommon,
@@ -27,6 +28,7 @@ export type ArgoCDKind = K8sResourceCommon & {
 };
 
 export type ArgoCDSpec = {
+  version?: string;
   server?: {
     autoscale?: {
       enabled?: boolean;
@@ -66,11 +68,20 @@ export type ArgoCDSpec = {
       };
     };
   };
+  sso?: {
+    provider?: string;
+    dex?: {
+      openShiftOAuth?: boolean;
+    };
+  };
+  notifications?: {
+    enabled?: boolean;
+  };
 };
 
 export type ArgoCDStatus = {
   server: string;
-  host: string;
+  host?: string;
   applicationController: string;
   applicationSetController: string;
   sso: string;
@@ -78,4 +89,8 @@ export type ArgoCDStatus = {
   conditions: K8sResourceCondition[];
   phase: string;
   redis: string;
+  notificationsController?: string;
+  commitServer?: string;
 };
+
+export const argoCDModelRef = modelToRef(ArgoCDModel);
