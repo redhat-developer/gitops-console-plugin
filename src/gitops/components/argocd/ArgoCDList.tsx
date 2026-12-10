@@ -323,13 +323,14 @@ export const useColumnsDV = (
     status: t('Status'),
     version: t('Version'),
     age: t('Age'),
-    actions: t('Actions'),
+    actions: '',
   };
 
   return managedColumns.map((column) => {
     if (column.id === 'actions') {
       return {
-        cell: titleById.actions,
+        cell: '',
+        props: { 'aria-label': 'actions' },
       };
     }
     const sortIndex = columnSortConfig.findIndex((entry) => entry.key === column.id);

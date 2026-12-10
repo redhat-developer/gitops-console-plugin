@@ -103,7 +103,11 @@ const ArgoCDDetailsTab: React.FC<ArgoCDDetailsTabProps> = ({ obj }) => {
         >
           <Flex flex={{ default: 'flex_2' }}>
             <FlexItem fullWidth={{ default: 'fullWidth' }}>
-              <BaseDetailsSummary obj={obj} model={ArgoCDModel} showOwner={false} />
+              <BaseDetailsSummary
+                obj={obj}
+                model={ArgoCDModel}
+                showOwner={false}
+              />
             </FlexItem>
           </Flex>
 
