@@ -324,6 +324,6 @@ export const StatusChartLegendLabel = ({ datum, ...props }: any) => {
 };
 
 export const getNamespacePath = (namespace: string): string =>
-  !namespace ? '/all-namespaces' : `/ns/${namespace}`;
+  !namespace ? 'all-namespaces' : `ns/${namespace}`;
 
 export const DEFAULT_GITOPS_OPERATOR_NAMESPACE = 'openshift-gitops-operator';
