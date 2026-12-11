@@ -16,6 +16,7 @@ import TechPreviewBadge from '../shared/TechPreviewBadge/TechPreviewBadge';
 
 import ApplicationDetailsTab from './ApplicationDetailsTab';
 import ApplicationHistoryTab from './ApplicationHistoryTab';
+import ApplicationLogsTab from './ApplicationLogsTab';
 import ApplicationResourcesTab from './ApplicationResourcesTab';
 import ApplicationSourcesTab from './ApplicationSourcesTab';
 import ApplicationSyncStatusTab from './ApplicationSyncStatusTab';
@@ -76,6 +77,11 @@ const ApplicationNavPage: React.FC<ApplicationPageProps> = ({ name, namespace, k
         href: 'History',
         name: t('History'),
         component: ApplicationHistoryTab,
+      },
+      {
+        href: 'logs',
+        name: t('Logs'),
+        component: ApplicationLogsTab,
       },
       {
         href: 'events',

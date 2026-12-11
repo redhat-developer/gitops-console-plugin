@@ -66,6 +66,8 @@ export type ApplicationSpec = {
   destination?: {
     namespace?: string;
     server?: string;
+    /** Cluster name (e.g. in-cluster). Non-in-cluster names are treated as remote for Logs. */
+    name?: string;
   };
   project?: string;
   source?: ApplicationSource;
