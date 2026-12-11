@@ -129,12 +129,12 @@ describe('getCountAxisConfig', () => {
 
 describe('getNamespacePath', () => {
   it('returns the all-namespaces path when no namespace is given', () => {
-    expect(getNamespacePath(undefined)).toBe('/all-namespaces');
-    expect(getNamespacePath('')).toBe('/all-namespaces');
+    expect(getNamespacePath(undefined)).toBe('all-namespaces');
+    expect(getNamespacePath('')).toBe('all-namespaces');
   });
 
   it('returns the namespaced path otherwise', () => {
-    expect(getNamespacePath('openshift-gitops')).toBe('/ns/openshift-gitops');
+    expect(getNamespacePath('openshift-gitops')).toBe('ns/openshift-gitops');
   });
 });
 
