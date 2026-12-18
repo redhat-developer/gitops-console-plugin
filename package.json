@@ -28,7 +28,6 @@
     "@openshift-console/dynamic-plugin-sdk-internal": "^4.19.1",
     "@openshift-console/dynamic-plugin-sdk-webpack": "^4.19.1",
     "@openshift-console/plugin-shared": "^0.0.3",
-    "@patternfly/quickstarts": "^6.4.0",
     "@patternfly/react-charts": "^8.4.0",
     "@patternfly/react-component-groups": "^6.3.0",
     "@patternfly/react-core": "^6.4.0",
