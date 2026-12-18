@@ -90,13 +90,11 @@ const streamingOrPaused = (streaming: boolean): PodLogStreamStatus => {
   return 'paused';
 };
 
-const wsTailLines = (
-  hasSnapshot: boolean,
-  bufferSize: number | null,
-): { tailLines?: number | null } => {
-  if (hasSnapshot) {
-    return { tailLines: 0 };
-  }
+const FLUSH_INTERVAL_MS = 10;
+const LARGE_LOG_FLUSH_INTERVAL_MS = 250;
+const LARGE_LOG_LINES = 20000;
+
+const wsTailLines = (bufferSize: number | null): { tailLines?: number | null } => {
   if (bufferSize == null) {
     return { tailLines: null };
   }
@@ -189,11 +187,13 @@ type SocketHandlers = {
   streamingRef: React.MutableRefObject<boolean>;
   statusRef: React.MutableRefObject<PodLogStreamStatus>;
   bufferRef: React.MutableRefObject<LineBuffer>;
+  followBufferRef: React.MutableRefObject<LineBuffer | null>;
+  handoffCompleteRef: React.MutableRefObject<boolean>;
+  snapshotLineCountRef: React.MutableRefObject<number>;
   pauseBaseLineCountRef: React.MutableRefObject<number | null>;
   pendingLineCountRef: React.MutableRefObject<number>;
   totalLineCountRef: React.MutableRefObject<number>;
   flushTimeout: { current?: number };
-  /** Set per socket in openFollowSocket so UTF-8 can span frames. */
   decodeFrame?: (message: string) => string;
   publish: (updateData: boolean) => void;
   setStatus: (status: PodLogStreamStatus) => void;
@@ -202,23 +202,60 @@ type SocketHandlers = {
   setTotalLineCount: React.Dispatch<React.SetStateAction<number>>;
 };
 
+const activeIngestBuffer = (handlers: SocketHandlers): LineBuffer => {
+  if (!handlers.handoffCompleteRef.current && handlers.followBufferRef.current) {
+    return handlers.followBufferRef.current;
+  }
+  return handlers.bufferRef.current;
+};
+
+const completeHandoffIfReady = (handlers: SocketHandlers): void => {
+  if (handlers.handoffCompleteRef.current || !handlers.followBufferRef.current) {
+    return;
+  }
+  if (handlers.followBufferRef.current.getLines().length < handlers.snapshotLineCountRef.current) {
+    return;
+  }
+  handlers.bufferRef.current = handlers.followBufferRef.current;
+  handlers.followBufferRef.current = null;
+  handlers.handoffCompleteRef.current = true;
+  handlers.totalLineCountRef.current = handlers.bufferRef.current.getLines().length;
+  handlers.setTotalLineCount(handlers.totalLineCountRef.current);
+};
+
+const discardPendingHandoff = (handlers: SocketHandlers): void => {
+  if (handlers.handoffCompleteRef.current) {
+    return;
+  }
+  handlers.followBufferRef.current = null;
+  handlers.handoffCompleteRef.current = true;
+  handlers.totalLineCountRef.current = handlers.bufferRef.current.getLines().length;
+  handlers.setTotalLineCount(handlers.totalLineCountRef.current);
+};
+
+const flushDelay = (handlers: SocketHandlers): number => {
+  if (handlers.bufferRef.current.length() > LARGE_LOG_LINES) {
+    return LARGE_LOG_FLUSH_INTERVAL_MS;
+  }
+  return FLUSH_INTERVAL_MS;
+};
+
 const flushFromSocket = (handlers: SocketHandlers): void => {
   if (handlers.cancelled()) {
     return;
   }
   handlers.flushTimeout.current = undefined;
   const pending = handlers.pendingLineCountRef.current;
-  if (pending > 0) {
+  handlers.pendingLineCountRef.current = 0;
+  const handoffWasComplete = handlers.handoffCompleteRef.current;
+  completeHandoffIfReady(handlers);
+  if (handoffWasComplete && pending > 0) {
     handlers.totalLineCountRef.current += pending;
     handlers.setTotalLineCount(handlers.totalLineCountRef.current);
-    handlers.pendingLineCountRef.current = 0;
   }
   const isPaused = handlers.statusRef.current === 'paused';
   handlers.publish(!isPaused);
-  if (isPaused) {
-    return;
-  }
-  if (handlers.bufferRef.current.length() > 0) {
+  if (bufferHasContent(handlers.bufferRef.current)) {
     handlers.setLoadError(undefined);
   }
 };
@@ -231,7 +268,6 @@ const handleSocketOpen = (handlers: SocketHandlers): void => {
   if (handlers.streamingRef.current) {
     return;
   }
-  // Pause baseline uses cumulative received count, not ring-buffer length.
   if (handlers.pauseBaseLineCountRef.current == null) {
     handlers.pauseBaseLineCountRef.current = handlers.totalLineCountRef.current;
   }
@@ -250,10 +286,13 @@ const handleSocketMessage = (event: MessageEvent, handlers: SocketHandlers): voi
     if (!text) {
       return;
     }
-    handlers.pendingLineCountRef.current += handlers.bufferRef.current.ingest(text);
+    handlers.pendingLineCountRef.current += activeIngestBuffer(handlers).ingest(text);
     // One pending flush at a time — do not reset the timer on every message.
     if (handlers.flushTimeout.current == null) {
-      handlers.flushTimeout.current = window.setTimeout(() => flushFromSocket(handlers), 10);
+      handlers.flushTimeout.current = window.setTimeout(
+        () => flushFromSocket(handlers),
+        flushDelay(handlers),
+      );
     }
   } catch (error) {
     // eslint-disable-next-line no-console
@@ -277,9 +316,12 @@ const handleSocketClose = (handlers: SocketHandlers): void => {
     return;
   }
   window.clearTimeout(handlers.flushTimeout.current);
-  // Always publish on eof so paused sessions still show the final buffer.
   flushFromSocket(handlers);
+  discardPendingHandoff(handlers);
   handlers.publish(true);
+  if (bufferHasContent(handlers.bufferRef.current)) {
+    handlers.setLoadError(undefined);
+  }
   handlers.setStatus('eof');
   handlers.setLoaded(true);
 };
@@ -314,7 +356,7 @@ const openFollowSocket = ({
     namespace,
     podName,
     container,
-    ...wsTailLines(hasSnapshot, bufferSize),
+    ...wsTailLines(bufferSize),
   });
   let socket: WebSocket;
   try {
@@ -324,6 +366,7 @@ const openFollowSocket = ({
       handlers.setLoadError(errorMessage(error));
     }
     if (hasSnapshot) {
+      discardPendingHandoff(handlers);
       handlers.setStatus(streamingOrPaused(handlers.streamingRef.current));
     } else {
       handlers.setStatus('eof');
@@ -393,6 +436,9 @@ type StartStreamArgs = {
   streamingRef: React.MutableRefObject<boolean>;
   statusRef: React.MutableRefObject<PodLogStreamStatus>;
   bufferRef: React.MutableRefObject<LineBuffer>;
+  followBufferRef: React.MutableRefObject<LineBuffer | null>;
+  handoffCompleteRef: React.MutableRefObject<boolean>;
+  snapshotLineCountRef: React.MutableRefObject<number>;
   pauseBaseLineCountRef: React.MutableRefObject<number | null>;
   pendingLineCountRef: React.MutableRefObject<number>;
   totalLineCountRef: React.MutableRefObject<number>;
@@ -452,6 +498,9 @@ const startPodLogStream = async (args: StartStreamArgs): Promise<void> => {
     streamingRef,
     statusRef,
     bufferRef,
+    followBufferRef,
+    handoffCompleteRef,
+    snapshotLineCountRef,
     pauseBaseLineCountRef,
     pendingLineCountRef,
     totalLineCountRef,
@@ -478,9 +527,17 @@ const startPodLogStream = async (args: StartStreamArgs): Promise<void> => {
     });
     if (!cancelled()) {
       const snapshotCount = bufferRef.current.getLines().length;
+      snapshotLineCountRef.current = snapshotCount;
       totalLineCountRef.current = snapshotCount;
       setters.setTotalLineCount(snapshotCount);
       pendingLineCountRef.current = 0;
+      if (hasSnapshot) {
+        followBufferRef.current = new LineBuffer(bufferSize);
+        handoffCompleteRef.current = false;
+      } else {
+        followBufferRef.current = null;
+        handoffCompleteRef.current = true;
+      }
     }
     shouldFollow = handleSnapshotSuccess(previous, cancelled, streamingRef, setters.setStatus);
   } catch (error) {
@@ -511,6 +568,9 @@ const startPodLogStream = async (args: StartStreamArgs): Promise<void> => {
       streamingRef,
       statusRef,
       bufferRef,
+      followBufferRef,
+      handoffCompleteRef,
+      snapshotLineCountRef,
       pauseBaseLineCountRef,
       pendingLineCountRef,
       totalLineCountRef,
@@ -527,15 +587,14 @@ const startPodLogStream = async (args: StartStreamArgs): Promise<void> => {
 const applyPauseResume = (
   streaming: boolean,
   status: PodLogStreamStatus,
-  totalLineCount: number,
-  pendingLineCount: number,
   pauseBaseLineCountRef: React.MutableRefObject<number | null>,
   setStatus: (status: PodLogStreamStatus) => void,
   publish: (updateData: boolean) => void,
+  totalLineCountRef: React.MutableRefObject<number>,
 ): void => {
   if (!streaming && status === 'streaming') {
     setStatus('paused');
-    pauseBaseLineCountRef.current = totalLineCount + pendingLineCount;
+    pauseBaseLineCountRef.current = totalLineCountRef.current;
     return;
   }
   if (streaming && status === 'paused') {
@@ -544,18 +603,12 @@ const applyPauseResume = (
     publish(true);
     return;
   }
-  // Stream may have ended while paused with frozen UI content — publish the final buffer.
   if (streaming && status === 'eof') {
     pauseBaseLineCountRef.current = null;
     publish(true);
   }
 };
 
-/**
- * Load container logs consistent with Console Pod Logs:
- * 1) HTTP snapshot (raw text) so existing lines always appear
- * 2) WebSocket follow appending new lines (does not wipe the snapshot)
- */
 export const usePodContainerLogs = (
   namespace?: string,
   podName?: string,
@@ -577,6 +630,9 @@ export const usePodContainerLogs = (
   if (!bufferRef.current) {
     bufferRef.current = new LineBuffer(bufferSize);
   }
+  const followBufferRef = React.useRef<LineBuffer | null>(null);
+  const handoffCompleteRef = React.useRef(true);
+  const snapshotLineCountRef = React.useRef(0);
   const statusRef = React.useRef<PodLogStreamStatus>(status);
   const streamingRef = React.useRef(streaming);
   const pauseBaseLineCountRef = React.useRef<number | null>(null);
@@ -585,8 +641,6 @@ export const usePodContainerLogs = (
 
   statusRef.current = status;
   streamingRef.current = streaming;
-  // Do not re-mirror totalLineCount into the ref here — the ref is the source of truth
-  // (seeded on snapshot / effect reset and advanced in flushFromSocket).
 
   const refresh = React.useCallback(() => {
     setReloadToken((token) => token + 1);
@@ -618,16 +672,14 @@ export const usePodContainerLogs = (
     [],
   );
 
-  // Mirror Console: while paused, keep receiving but freeze rendered content.
   React.useEffect(() => {
     applyPauseResume(
       streaming,
       statusRef.current,
-      totalLineCount,
-      pendingLineCountRef.current,
       pauseBaseLineCountRef,
       setStatus,
       publish,
+      totalLineCountRef,
     );
   }, [streaming, totalLineCount, publish]);
 
@@ -644,6 +696,9 @@ export const usePodContainerLogs = (
     pauseBaseLineCountRef.current = null;
     pendingLineCountRef.current = 0;
     totalLineCountRef.current = 0;
+    snapshotLineCountRef.current = 0;
+    followBufferRef.current = null;
+    handoffCompleteRef.current = true;
     bufferRef.current = new LineBuffer(bufferSize);
     resetStreamState(setters);
 
@@ -658,6 +713,9 @@ export const usePodContainerLogs = (
       streamingRef,
       statusRef,
       bufferRef,
+      followBufferRef,
+      handoffCompleteRef,
+      snapshotLineCountRef,
       pauseBaseLineCountRef,
       pendingLineCountRef,
       totalLineCountRef,

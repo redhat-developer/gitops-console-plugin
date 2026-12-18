@@ -255,15 +255,15 @@ If the Application destination is a remote cluster (not the cluster the Console 
 
 When pods are available, the tab provides:
 
-* **Pod**: Choose among Application-owned pods only. Changing the pod resets the container selection to that pod’s first container and reloads the log stream.
+* **Pod**: Choose among Application-owned pods only. The closed selector shows the pod name; the open menu shows `namespace/name`. Changing the pod resets the container selection to that pod’s first container and reloads the log stream.
 * **Container**: Choose a container or init container on the selected pod. Changing the container reloads that container’s log stream.
 * **Play** / **Pause**: Pause freezes updates in the viewer; the stream can keep receiving in the background. Play resumes live updates. Scrolling up pauses; returning to the bottom can resume (same idea as Console Pod Logs).
 * **Resume stream** footer: When the view is paused and new lines arrive, a footer offers **Resume stream** (or **Resume stream and show N new lines** with the count of lines you are behind). Choosing it jumps back to live follow.
 * **Current log** / **Previous log**: Current is the active container instance. Previous is the last terminated instance (same idea as `oc logs --previous`), useful after a container restart.
-* **Show full log**: Off shows a recent tailed window (about the last 1000 lines). On loads the full log for that container.
+* **Show full log**: Off shows a recent tailed window (about the last 1000 lines). On loads the full log for that container. Very large logs are re-rendered in full on each update, so live updates are batched less frequently (about four times a second) past roughly 20 000 lines; use **Download** or **View raw logs** for very large logs.
 * **Wrap lines**: Soft-wrap long lines in the viewer (Options menu).
 * **Search**: Find text in the **loaded** log buffer (not a cluster-wide search). Focusing search can pause the stream.
-* **View raw logs**: Fetches the full log and opens it as text (with a progress dialog).
+* **View raw logs**: Fetches the full log and opens it as text (with a progress dialog). Logs larger than 100 MiB show an error instead of opening; use **Download** for those logs.
 * **Download**: Saves the full log as a file.
 * **Expand** / **Collapse**: Toggle fullscreen for the log viewer.
 

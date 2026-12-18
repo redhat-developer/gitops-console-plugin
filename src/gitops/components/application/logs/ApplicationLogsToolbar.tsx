@@ -113,7 +113,7 @@ const PodSelect: React.FC<{
       <SelectList>
         {pods.map((pod) => (
           <SelectOption key={podKey(pod)} value={podKey(pod)}>
-            <NamedResourceLabel kind="Pod" name={pod.name} />
+            <NamedResourceLabel kind="Pod" name={podKey(pod)} />
           </SelectOption>
         ))}
       </SelectList>

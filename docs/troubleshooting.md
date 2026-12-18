@@ -100,7 +100,7 @@ Check **Sync Status**, **History**, conditions, and **Events**. The Application 
 
 **Logs tab is empty or shows remote not available**
 
-The **Logs** tab lists only pods owned by supported Application workloads (**Deployment**, **StatefulSet**, **DaemonSet**, **Job**, **CronJob**, **ReplicaSet**, **Pod**, **Rollout**). Confirm the Application has those resources and running pods in the destination (or resource) namespace. Remote cluster destinations are not supported for log streaming. See [Logs tab](applications.md#logs-tab).
+The **Logs** tab lists only pods owned by supported Application workloads (**Deployment**, **StatefulSet**, **DaemonSet**, **Job**, **CronJob**, **ReplicaSet**, **Pod**, **Rollout**). Confirm the Application has those resources and pods in the destination (or resource) namespace. Remote cluster destinations are not supported for log streaming. See [Logs tab](applications.md#logs-tab).
 
 **View in Argo CD is missing or disabled**
 

@@ -74,6 +74,13 @@ const useSelectedPodAndContainer = (pods: ApplicationPodInfo[]) => {
     () => selectedPod?.initContainers || [],
     [selectedPod?.initContainers],
   );
+  const availableContainers = React.useMemo(
+    () => [...containerOptions, ...initContainerOptions],
+    [containerOptions, initContainerOptions],
+  );
+  const resolvedContainer = availableContainers.includes(selectedContainer)
+    ? selectedContainer
+    : availableContainers[0] || '';
 
   // Set pod + first container together so logs never start with a stale container name.
   const selectPod = React.useCallback(
@@ -110,7 +117,7 @@ const useSelectedPodAndContainer = (pods: ApplicationPodInfo[]) => {
 
   return {
     selectedPod,
-    selectedContainer,
+    selectedContainer: resolvedContainer,
     containerOptions,
     initContainerOptions,
     selectPod,
@@ -286,7 +293,10 @@ const ApplicationLogsViewer: React.FC<ApplicationLogsViewerProps> = ({ pods }) =
 
   const handleSelectContainer = (name: string) => {
     setSelectedContainer(name);
-    setLogType('current');
+    if (logType === 'previous') {
+      setLogType('current');
+      setIsStreaming(true);
+    }
   };
 
   const handleChangeLogType = (type: LogType) => {
@@ -330,13 +340,12 @@ const ApplicationLogsViewer: React.FC<ApplicationLogsViewerProps> = ({ pods }) =
 
   return (
     <div ref={paneRef} className="gitops-application-logs">
-      {/* display:contents + fullscreen classes. */}
       <div
         ref={fullscreenRef}
         className={classNames({
           'co-resource-log co-fullscreen pf-v6-u-p-sm': isFullscreen,
         })}
-        style={{ display: 'contents' }}
+        style={isFullscreen ? undefined : { display: 'contents' }}
       >
         <LogViewer
           key={logViewerKey}
