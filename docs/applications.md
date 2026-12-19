@@ -259,7 +259,8 @@ When pods are available, the tab provides:
 * **Container**: Choose a container or init container on the selected pod. Changing the container reloads that container’s log stream.
 * **Play** / **Pause**: Pause freezes updates in the viewer; the stream can keep receiving in the background. Play resumes live updates. Scrolling up pauses; returning to the bottom can resume (same idea as Console Pod Logs).
 * **Resume stream** footer: When the view is paused and new lines arrive, a footer offers **Resume stream** (or **Resume stream and show N new lines** with the count of lines you are behind). Choosing it jumps back to live follow.
-* **Current log** / **Previous log**: Current is the active container instance. Previous is the last terminated instance (same idea as `oc logs --previous`), useful after a container restart.
+* **Current log** / **Previous log**: Current is the active container instance, streamed the same way as Console Pod Logs. Previous is the last terminated instance (same idea as `oc logs --previous`). The dropdown stays visible; it is enabled after the container has restarted at least once.
+* **Stale logs**: If the container finishes restarting, the viewer keeps the last current logs and shows that they may be stale. Choose **Refresh** to load the new instance.
 * **Show full log**: Off shows a recent tailed window (about the last 1000 lines). On loads the full log for that container. Very large logs are re-rendered in full on each update, so live updates are batched less frequently (about four times a second) past roughly 20 000 lines; use **Download** or **View raw logs** for very large logs.
 * **Wrap lines**: Soft-wrap long lines in the viewer (Options menu).
 * **Search**: Find text in the **loaded** log buffer (not a cluster-wide search). Focusing search can pause the stream.

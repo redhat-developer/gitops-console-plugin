@@ -14,11 +14,38 @@ export const APPLICATION_LOG_WORKLOAD_KINDS = new Set([
   'Rollout',
 ]);
 
+export const LOG_SOURCE_RESTARTING = 'restarting';
+export const LOG_SOURCE_RUNNING = 'running';
+export const LOG_SOURCE_TERMINATED = 'terminated';
+export const LOG_SOURCE_WAITING = 'waiting';
+
+export type LogSourceStatus =
+  | typeof LOG_SOURCE_RESTARTING
+  | typeof LOG_SOURCE_RUNNING
+  | typeof LOG_SOURCE_TERMINATED
+  | typeof LOG_SOURCE_WAITING;
+
+export type ContainerLogStatus = {
+  name: string;
+  restartCount?: number;
+  state?: {
+    waiting?: Record<string, unknown>;
+    running?: Record<string, unknown>;
+    terminated?: Record<string, unknown>;
+  };
+  lastState?: {
+    waiting?: Record<string, unknown>;
+    running?: Record<string, unknown>;
+    terminated?: Record<string, unknown>;
+  };
+};
+
 export type ApplicationPodInfo = {
   name: string;
   namespace: string;
   containers: string[];
   initContainers: string[];
+  containerStatuses: ContainerLogStatus[];
 };
 
 type OwnerRef = {
@@ -33,7 +60,41 @@ type PodLike = K8sResourceCommon & {
     containers?: { name: string }[];
     initContainers?: { name: string }[];
   };
+  status?: {
+    containerStatuses?: ContainerLogStatus[];
+    initContainerStatuses?: ContainerLogStatus[];
+  };
 };
+
+const hasObjectKeys = (value?: Record<string, unknown>): boolean =>
+  Boolean(value && Object.keys(value).length > 0);
+
+export const containerToLogSourceStatus = (container?: ContainerLogStatus): LogSourceStatus => {
+  if (!container) {
+    return LOG_SOURCE_WAITING;
+  }
+  if (container.state?.waiting && hasObjectKeys(container.lastState)) {
+    return LOG_SOURCE_RESTARTING;
+  }
+  if (container.state?.waiting) {
+    return LOG_SOURCE_WAITING;
+  }
+  if (container.state?.terminated) {
+    return LOG_SOURCE_TERMINATED;
+  }
+  return LOG_SOURCE_RUNNING;
+};
+
+export const getContainerLogStatus = (
+  pod: ApplicationPodInfo | undefined,
+  containerName: string,
+): ContainerLogStatus | undefined =>
+  pod?.containerStatuses.find((status) => status.name === containerName);
+
+export const canStreamLogSource = (status: LogSourceStatus): boolean =>
+  status === LOG_SOURCE_RUNNING ||
+  status === LOG_SOURCE_TERMINATED ||
+  status === LOG_SOURCE_RESTARTING;
 
 const resourceKey = (kind: string, name: string, namespace: string): string =>
   `${kind}/${namespace}/${name}`;
@@ -218,4 +279,8 @@ export const toApplicationPodInfo = (pod: PodLike, fallbackNamespace = ''): Appl
   initContainers: (pod.spec?.initContainers || [])
     .map((container) => container.name)
     .filter(Boolean),
+  containerStatuses: [
+    ...(pod.status?.containerStatuses || []),
+    ...(pod.status?.initContainerStatuses || []),
+  ].filter((status) => Boolean(status?.name)),
 });

@@ -13,6 +13,7 @@ export type UsePodContainerLogsOptions = {
   previous?: boolean;
   /** When false, websocket stays open but UI content freezes (Console pause behavior). */
   streaming?: boolean;
+  connect?: boolean;
 };
 
 export type UsePodContainerLogsResult = {
@@ -55,11 +56,6 @@ const linesFromBuffer = (buffer: LineBuffer): string[] => {
   return [...buffer.getLines(), buffer.getTail()];
 };
 
-/**
- * Fetch pod logs as raw text.
- * Avoid consoleFetchText — it JSON.parses when Content-Type is not exactly "text/plain"
- * (e.g. "text/plain; charset=utf-8"), which breaks on real log bodies.
- */
 const isAbortError = (error: unknown): boolean => {
   if (!error || typeof error !== 'object') {
     return false;
@@ -68,6 +64,11 @@ const isAbortError = (error: unknown): boolean => {
   return name === 'AbortError';
 };
 
+/**
+ * Fetch pod logs as raw text.
+ * Avoid consoleFetchText — it JSON.parses when Content-Type is not exactly "text/plain"
+ * (e.g. "text/plain; charset=utf-8"), which breaks on real log bodies.
+ */
 const fetchPodLogText = async (url: string, signal: AbortSignal): Promise<string> => {
   const response = await consoleFetch(url, {
     method: 'GET',
@@ -94,14 +95,7 @@ const FLUSH_INTERVAL_MS = 10;
 const LARGE_LOG_FLUSH_INTERVAL_MS = 250;
 const LARGE_LOG_LINES = 20000;
 
-const wsTailLines = (bufferSize: number | null): { tailLines?: number | null } => {
-  if (bufferSize == null) {
-    return { tailLines: null };
-  }
-  return { tailLines: bufferSize };
-};
-
-const httpTailLines = (bufferSize: number | null): { tailLines?: number | null } => {
+const logTailLines = (bufferSize: number | null): { tailLines?: number | null } => {
   if (bufferSize == null) {
     return { tailLines: null };
   }
@@ -183,13 +177,9 @@ const resetStreamState = (setters: StreamSetters): void => {
 
 type SocketHandlers = {
   cancelled: () => boolean;
-  hasSnapshot: boolean;
   streamingRef: React.MutableRefObject<boolean>;
   statusRef: React.MutableRefObject<PodLogStreamStatus>;
   bufferRef: React.MutableRefObject<LineBuffer>;
-  followBufferRef: React.MutableRefObject<LineBuffer | null>;
-  handoffCompleteRef: React.MutableRefObject<boolean>;
-  snapshotLineCountRef: React.MutableRefObject<number>;
   pauseBaseLineCountRef: React.MutableRefObject<number | null>;
   pendingLineCountRef: React.MutableRefObject<number>;
   totalLineCountRef: React.MutableRefObject<number>;
@@ -200,37 +190,6 @@ type SocketHandlers = {
   setLoadError: (error: string | undefined) => void;
   setLoaded: (loaded: boolean) => void;
   setTotalLineCount: React.Dispatch<React.SetStateAction<number>>;
-};
-
-const activeIngestBuffer = (handlers: SocketHandlers): LineBuffer => {
-  if (!handlers.handoffCompleteRef.current && handlers.followBufferRef.current) {
-    return handlers.followBufferRef.current;
-  }
-  return handlers.bufferRef.current;
-};
-
-const completeHandoffIfReady = (handlers: SocketHandlers): void => {
-  if (handlers.handoffCompleteRef.current || !handlers.followBufferRef.current) {
-    return;
-  }
-  if (handlers.followBufferRef.current.getLines().length < handlers.snapshotLineCountRef.current) {
-    return;
-  }
-  handlers.bufferRef.current = handlers.followBufferRef.current;
-  handlers.followBufferRef.current = null;
-  handlers.handoffCompleteRef.current = true;
-  handlers.totalLineCountRef.current = handlers.bufferRef.current.getLines().length;
-  handlers.setTotalLineCount(handlers.totalLineCountRef.current);
-};
-
-const discardPendingHandoff = (handlers: SocketHandlers): void => {
-  if (handlers.handoffCompleteRef.current) {
-    return;
-  }
-  handlers.followBufferRef.current = null;
-  handlers.handoffCompleteRef.current = true;
-  handlers.totalLineCountRef.current = handlers.bufferRef.current.getLines().length;
-  handlers.setTotalLineCount(handlers.totalLineCountRef.current);
 };
 
 const flushDelay = (handlers: SocketHandlers): number => {
@@ -247,9 +206,7 @@ const flushFromSocket = (handlers: SocketHandlers): void => {
   handlers.flushTimeout.current = undefined;
   const pending = handlers.pendingLineCountRef.current;
   handlers.pendingLineCountRef.current = 0;
-  const handoffWasComplete = handlers.handoffCompleteRef.current;
-  completeHandoffIfReady(handlers);
-  if (handoffWasComplete && pending > 0) {
+  if (pending > 0) {
     handlers.totalLineCountRef.current += pending;
     handlers.setTotalLineCount(handlers.totalLineCountRef.current);
   }
@@ -264,7 +221,9 @@ const handleSocketOpen = (handlers: SocketHandlers): void => {
   if (handlers.cancelled()) {
     return;
   }
+  handlers.bufferRef.current.clear();
   handlers.setStatus(streamingOrPaused(handlers.streamingRef.current));
+  handlers.setLoaded(true);
   if (handlers.streamingRef.current) {
     return;
   }
@@ -286,7 +245,7 @@ const handleSocketMessage = (event: MessageEvent, handlers: SocketHandlers): voi
     if (!text) {
       return;
     }
-    handlers.pendingLineCountRef.current += activeIngestBuffer(handlers).ingest(text);
+    handlers.pendingLineCountRef.current += handlers.bufferRef.current.ingest(text);
     // One pending flush at a time — do not reset the timer on every message.
     if (handlers.flushTimeout.current == null) {
       handlers.flushTimeout.current = window.setTimeout(
@@ -317,7 +276,6 @@ const handleSocketClose = (handlers: SocketHandlers): void => {
   }
   window.clearTimeout(handlers.flushTimeout.current);
   flushFromSocket(handlers);
-  discardPendingHandoff(handlers);
   handlers.publish(true);
   if (bufferHasContent(handlers.bufferRef.current)) {
     handlers.setLoadError(undefined);
@@ -338,7 +296,6 @@ type FollowSocketArgs = {
   podName: string;
   container: string;
   bufferSize: number | null;
-  hasSnapshot: boolean;
   handlers: SocketHandlers;
   onSocket: (socket: WebSocket) => void;
 };
@@ -348,7 +305,6 @@ const openFollowSocket = ({
   podName,
   container,
   bufferSize,
-  hasSnapshot,
   handlers,
   onSocket,
 }: FollowSocketArgs): void => {
@@ -356,21 +312,14 @@ const openFollowSocket = ({
     namespace,
     podName,
     container,
-    ...wsTailLines(bufferSize),
+    ...logTailLines(bufferSize),
   });
   let socket: WebSocket;
   try {
     socket = new WebSocket(wsURL, [LOG_WS_SUBPROTOCOL]);
   } catch (error) {
-    if (!hasSnapshot) {
-      handlers.setLoadError(errorMessage(error));
-    }
-    if (hasSnapshot) {
-      discardPendingHandoff(handlers);
-      handlers.setStatus(streamingOrPaused(handlers.streamingRef.current));
-    } else {
-      handlers.setStatus('eof');
-    }
+    handlers.setLoadError(errorMessage(error));
+    handlers.setStatus('eof');
     handlers.setLoaded(true);
     return;
   }
@@ -381,207 +330,61 @@ const openFollowSocket = ({
   });
 };
 
-type LoadSnapshotArgs = {
+type LoadPreviousLogsArgs = {
   namespace: string;
   podName: string;
   container: string;
-  previous: boolean;
   bufferSize: number | null;
   signal: AbortSignal;
   cancelled: () => boolean;
   bufferRef: React.MutableRefObject<LineBuffer>;
+  totalLineCountRef: React.MutableRefObject<number>;
   publish: (updateData: boolean) => void;
-  setLoadError: (error: string | undefined) => void;
+  setters: StreamSetters;
 };
 
-const loadSnapshot = async ({
+const loadPreviousLogs = async ({
   namespace,
   podName,
   container,
-  previous,
   bufferSize,
   signal,
   cancelled,
   bufferRef,
+  totalLineCountRef,
   publish,
-  setLoadError,
-}: LoadSnapshotArgs): Promise<boolean> => {
-  const snapshot = await fetchPodLogText(
-    getPodLogURL({
-      namespace,
-      podName,
-      container,
-      previous,
-      ...httpTailLines(bufferSize),
-    }),
-    signal,
-  );
-  if (cancelled() || signal.aborted) {
-    return false;
-  }
-  const hasSnapshot = ingestSnapshotText(bufferRef.current, snapshot);
-  publish(true);
-  setLoadError(undefined);
-  return hasSnapshot;
-};
-
-type StartStreamArgs = {
-  namespace: string;
-  podName: string;
-  container: string;
-  previous: boolean;
-  bufferSize: number | null;
-  signal: AbortSignal;
-  cancelled: () => boolean;
-  streamingRef: React.MutableRefObject<boolean>;
-  statusRef: React.MutableRefObject<PodLogStreamStatus>;
-  bufferRef: React.MutableRefObject<LineBuffer>;
-  followBufferRef: React.MutableRefObject<LineBuffer | null>;
-  handoffCompleteRef: React.MutableRefObject<boolean>;
-  snapshotLineCountRef: React.MutableRefObject<number>;
-  pauseBaseLineCountRef: React.MutableRefObject<number | null>;
-  pendingLineCountRef: React.MutableRefObject<number>;
-  totalLineCountRef: React.MutableRefObject<number>;
-  flushTimeout: { current?: number };
-  publish: (updateData: boolean) => void;
-  setters: StreamSetters;
-  onSocket: (socket: WebSocket) => void;
-};
-
-const handleSnapshotSuccess = (
-  previous: boolean,
-  cancelled: () => boolean,
-  streamingRef: React.MutableRefObject<boolean>,
-  setStatus: (status: PodLogStreamStatus) => void,
-): boolean => {
-  if (cancelled()) {
-    return false;
-  }
-  if (previous) {
-    setStatus('eof');
-    return false;
-  }
-  setStatus(streamingOrPaused(streamingRef.current));
-  return true;
-};
-
-const handleSnapshotFailure = (
-  error: unknown,
-  previous: boolean,
-  cancelled: () => boolean,
-  setLoadError: (error: string | undefined) => void,
-  setLoaded: (loaded: boolean) => void,
-  setStatus: (status: PodLogStreamStatus) => void,
-): boolean => {
-  // Ignore aborts from pod/container switches.
-  if (cancelled() || isAbortError(error)) {
-    return false;
-  }
-  setLoadError(errorMessage(error) || 'Failed to load logs');
-  setLoaded(true);
-  if (previous) {
-    setStatus('eof');
-    return false;
-  }
-  return true;
-};
-
-const startPodLogStream = async (args: StartStreamArgs): Promise<void> => {
-  const {
-    namespace,
-    podName,
-    container,
-    previous,
-    bufferSize,
-    signal,
-    cancelled,
-    streamingRef,
-    statusRef,
-    bufferRef,
-    followBufferRef,
-    handoffCompleteRef,
-    snapshotLineCountRef,
-    pauseBaseLineCountRef,
-    pendingLineCountRef,
-    totalLineCountRef,
-    flushTimeout,
-    publish,
-    setters,
-    onSocket,
-  } = args;
-
-  let hasSnapshot = false;
-  let shouldFollow = true;
+  setters,
+}: LoadPreviousLogsArgs): Promise<void> => {
   try {
-    hasSnapshot = await loadSnapshot({
-      namespace,
-      podName,
-      container,
-      previous,
-      bufferSize,
+    const snapshot = await fetchPodLogText(
+      getPodLogURL({
+        namespace,
+        podName,
+        container,
+        previous: true,
+        ...logTailLines(bufferSize),
+      }),
       signal,
-      cancelled,
-      bufferRef,
-      publish,
-      setLoadError: setters.setLoadError,
-    });
-    if (!cancelled()) {
-      const snapshotCount = bufferRef.current.getLines().length;
-      snapshotLineCountRef.current = snapshotCount;
-      totalLineCountRef.current = snapshotCount;
-      setters.setTotalLineCount(snapshotCount);
-      pendingLineCountRef.current = 0;
-      if (hasSnapshot) {
-        followBufferRef.current = new LineBuffer(bufferSize);
-        handoffCompleteRef.current = false;
-      } else {
-        followBufferRef.current = null;
-        handoffCompleteRef.current = true;
-      }
-    }
-    shouldFollow = handleSnapshotSuccess(previous, cancelled, streamingRef, setters.setStatus);
-  } catch (error) {
-    shouldFollow = handleSnapshotFailure(
-      error,
-      previous,
-      cancelled,
-      setters.setLoadError,
-      setters.setLoaded,
-      setters.setStatus,
     );
+    if (cancelled() || signal.aborted) {
+      return;
+    }
+    ingestSnapshotText(bufferRef.current, snapshot);
+    const snapshotCount = bufferRef.current.getLines().length;
+    totalLineCountRef.current = snapshotCount;
+    setters.setTotalLineCount(snapshotCount);
+    publish(true);
+    setters.setLoadError(undefined);
+    setters.setStatus('eof');
+  } catch (error) {
+    // Ignore aborts from pod/container switches.
+    if (cancelled() || isAbortError(error)) {
+      return;
+    }
+    setters.setLoadError(errorMessage(error) || 'Failed to load logs');
+    setters.setLoaded(true);
+    setters.setStatus('eof');
   }
-
-  if (!shouldFollow || previous || cancelled()) {
-    return;
-  }
-
-  openFollowSocket({
-    namespace,
-    podName,
-    container,
-    bufferSize,
-    hasSnapshot,
-    onSocket,
-    handlers: {
-      cancelled,
-      hasSnapshot,
-      streamingRef,
-      statusRef,
-      bufferRef,
-      followBufferRef,
-      handoffCompleteRef,
-      snapshotLineCountRef,
-      pauseBaseLineCountRef,
-      pendingLineCountRef,
-      totalLineCountRef,
-      flushTimeout,
-      publish,
-      setStatus: setters.setStatus,
-      setLoadError: setters.setLoadError,
-      setLoaded: setters.setLoaded,
-      setTotalLineCount: setters.setTotalLineCount,
-    },
-  });
 };
 
 const applyPauseResume = (
@@ -615,7 +418,7 @@ export const usePodContainerLogs = (
   container?: string,
   options: UsePodContainerLogsOptions = {},
 ): UsePodContainerLogsResult => {
-  const { bufferSize = 1000, previous = false, streaming = true } = options;
+  const { bufferSize = 1000, previous = false, streaming = true, connect = true } = options;
   const [lines, setLines] = React.useState<string[]>([]);
   const [data, setData] = React.useState('');
   const [loaded, setLoaded] = React.useState(false);
@@ -630,9 +433,6 @@ export const usePodContainerLogs = (
   if (!bufferRef.current) {
     bufferRef.current = new LineBuffer(bufferSize);
   }
-  const followBufferRef = React.useRef<LineBuffer | null>(null);
-  const handoffCompleteRef = React.useRef(true);
-  const snapshotLineCountRef = React.useRef(0);
   const statusRef = React.useRef<PodLogStreamStatus>(status);
   const streamingRef = React.useRef(streaming);
   const pauseBaseLineCountRef = React.useRef<number | null>(null);
@@ -688,6 +488,9 @@ export const usePodContainerLogs = (
       resetStreamState(setters);
       return;
     }
+    if (!connect) {
+      return;
+    }
 
     let cancelled = false;
     let socket: WebSocket | undefined;
@@ -696,36 +499,48 @@ export const usePodContainerLogs = (
     pauseBaseLineCountRef.current = null;
     pendingLineCountRef.current = 0;
     totalLineCountRef.current = 0;
-    snapshotLineCountRef.current = 0;
-    followBufferRef.current = null;
-    handoffCompleteRef.current = true;
     bufferRef.current = new LineBuffer(bufferSize);
     resetStreamState(setters);
 
-    void startPodLogStream({
-      namespace,
-      podName,
-      container,
-      previous,
-      bufferSize,
-      signal: abortController.signal,
-      cancelled: () => cancelled,
-      streamingRef,
-      statusRef,
-      bufferRef,
-      followBufferRef,
-      handoffCompleteRef,
-      snapshotLineCountRef,
-      pauseBaseLineCountRef,
-      pendingLineCountRef,
-      totalLineCountRef,
-      flushTimeout,
-      publish,
-      setters,
-      onSocket: (nextSocket) => {
-        socket = nextSocket;
-      },
-    });
+    if (previous) {
+      void loadPreviousLogs({
+        namespace,
+        podName,
+        container,
+        bufferSize,
+        signal: abortController.signal,
+        cancelled: () => cancelled,
+        bufferRef,
+        totalLineCountRef,
+        publish,
+        setters,
+      });
+    } else {
+      openFollowSocket({
+        namespace,
+        podName,
+        container,
+        bufferSize,
+        onSocket: (nextSocket) => {
+          socket = nextSocket;
+        },
+        handlers: {
+          cancelled: () => cancelled,
+          streamingRef,
+          statusRef,
+          bufferRef,
+          pauseBaseLineCountRef,
+          pendingLineCountRef,
+          totalLineCountRef,
+          flushTimeout,
+          publish,
+          setStatus: setters.setStatus,
+          setLoadError: setters.setLoadError,
+          setLoaded: setters.setLoaded,
+          setTotalLineCount: setters.setTotalLineCount,
+        },
+      });
+    }
 
     return () => {
       cancelled = true;
@@ -735,7 +550,7 @@ export const usePodContainerLogs = (
     };
     // Omit streaming — pause/resume must not tear down the socket.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [namespace, podName, container, bufferSize, previous, reloadToken, publish, setters]);
+  }, [namespace, podName, container, bufferSize, previous, connect, reloadToken, publish, setters]);
 
   return {
     data,

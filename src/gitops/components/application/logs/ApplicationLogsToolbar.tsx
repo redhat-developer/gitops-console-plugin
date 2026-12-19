@@ -238,12 +238,13 @@ const OptionsSelect: React.FC<{
 
 const LogTypeSelect: React.FC<{
   logType: LogType;
+  hasPreviousLog: boolean;
   appendTo: SelectAppendTo;
   onChange: (type: LogType) => void;
-}> = ({ logType, appendTo, onChange }) => {
+}> = ({ logType, hasPreviousLog, appendTo, onChange }) => {
   const { t } = useGitOpsTranslation();
   const [isOpen, setIsOpen] = React.useState(false);
-  return (
+  const select = (
     <Select
       isOpen={isOpen}
       selected={logType}
@@ -251,13 +252,24 @@ const LogTypeSelect: React.FC<{
         onChange(value as LogType);
         setIsOpen(false);
       }}
-      onOpenChange={setIsOpen}
+      onOpenChange={(open) => {
+        if (!hasPreviousLog) {
+          return;
+        }
+        setIsOpen(open);
+      }}
       popperProps={appendTo ? { appendTo } : undefined}
       toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
         <MenuToggle
           ref={toggleRef}
-          onClick={() => setIsOpen((open) => !open)}
+          onClick={() => {
+            if (!hasPreviousLog) {
+              return;
+            }
+            setIsOpen((open) => !open);
+          }}
           isExpanded={isOpen}
+          isDisabled={!hasPreviousLog}
           aria-label={t('Log type')}
         >
           {logType === 'previous' ? t('Previous log') : t('Current log')}
@@ -270,6 +282,15 @@ const LogTypeSelect: React.FC<{
         <SelectOption value="previous">{t('Previous log')}</SelectOption>
       </SelectList>
     </Select>
+  );
+
+  if (hasPreviousLog) {
+    return select;
+  }
+  return (
+    <Tooltip content={t('Only the current log is available for this container.')}>
+      <span>{select}</span>
+    </Tooltip>
   );
 };
 
@@ -344,6 +365,7 @@ export type ApplicationLogsToolbarProps = {
   containerOptions: string[];
   initContainerOptions: string[];
   logType: LogType;
+  hasPreviousLog: boolean;
   status: PodLogStreamStatus;
   showFullLog: boolean;
   wrapLines: boolean;
@@ -372,6 +394,7 @@ const ApplicationLogsToolbar: React.FC<ApplicationLogsToolbarProps> = ({
   containerOptions,
   initContainerOptions,
   logType,
+  hasPreviousLog,
   status,
   showFullLog,
   wrapLines,
@@ -453,6 +476,7 @@ const ApplicationLogsToolbar: React.FC<ApplicationLogsToolbarProps> = ({
               <ToolbarItem>
                 <LogTypeSelect
                   logType={logType}
+                  hasPreviousLog={hasPreviousLog}
                   appendTo={selectAppendTo}
                   onChange={onChangeLogType}
                 />

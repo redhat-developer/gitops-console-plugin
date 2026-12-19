@@ -153,9 +153,7 @@ describe('usePodContainerLogs', () => {
     (global as { WebSocket: typeof WebSocket }).WebSocket = originalWebSocket;
   });
 
-  it('seeds rendered data from the HTTP snapshot then opens a follow socket', async () => {
-    mockConsoleFetch.mockResolvedValue(okTextResponse('alpha\nbeta\n'));
-
+  it('opens a follow socket for current logs and renders history plus new lines', async () => {
     const hook = mountHook({
       namespace: 'demo',
       podName: 'app-1',
@@ -165,19 +163,16 @@ describe('usePodContainerLogs', () => {
 
     await flushPromises();
 
-    expect(hook.getResult().data).toBe('alpha\nbeta');
-    expect(hook.getResult().lines).toEqual(['alpha', 'beta']);
+    expect(mockConsoleFetch).not.toHaveBeenCalled();
     expect(MockWebSocket.instances).toHaveLength(1);
+    expect(MockWebSocket.instances[0].url).toContain('tailLines=1000');
+    expect(MockWebSocket.instances[0].url).toContain('follow=true');
 
     act(() => {
       MockWebSocket.instances[0].open();
     });
     await flushPromises();
-
     expect(hook.getResult().status).toBe('streaming');
-    expect(MockWebSocket.instances[0].url).toContain('tailLines=1000');
-    expect(MockWebSocket.instances[0].url).not.toContain('tailLines=0');
-    expect(MockWebSocket.instances[0].url).toContain('follow=true');
 
     act(() => {
       MockWebSocket.instances[0].sendMessage('alpha\nbeta\n');
@@ -195,8 +190,6 @@ describe('usePodContainerLogs', () => {
   });
 
   it('publishes buffered lines when the socket closes while paused', async () => {
-    mockConsoleFetch.mockResolvedValue(okTextResponse('seed\n'));
-
     const hook = mountHook({
       namespace: 'demo',
       podName: 'app-1',
@@ -207,9 +200,6 @@ describe('usePodContainerLogs', () => {
 
     act(() => {
       MockWebSocket.instances[0].open();
-    });
-    await flushPromises();
-    act(() => {
       MockWebSocket.instances[0].sendMessage('seed\n');
     });
     await advanceFlushTimer();
@@ -246,7 +236,7 @@ describe('usePodContainerLogs', () => {
     hook.unmount();
   });
 
-  it('aborts an in-flight snapshot when the pod selection changes', async () => {
+  it('aborts an in-flight previous-log request when the pod selection changes', async () => {
     const pending: {
       signal: AbortSignal;
       resolve: (value: ReturnType<typeof okTextResponse>) => void;
@@ -284,7 +274,7 @@ describe('usePodContainerLogs', () => {
       namespace: 'demo',
       podName: 'pod-a',
       container: 'main',
-      options: { streaming: true, bufferSize: null },
+      options: { streaming: false, previous: true, bufferSize: null },
     });
     await flushPromises();
     expect(pending).toHaveLength(1);
@@ -294,7 +284,7 @@ describe('usePodContainerLogs', () => {
       namespace: 'demo',
       podName: 'pod-b',
       container: 'main',
-      options: { streaming: true, bufferSize: null },
+      options: { streaming: false, previous: true, bufferSize: null },
     });
     await flushPromises();
 
@@ -311,8 +301,6 @@ describe('usePodContainerLogs', () => {
   });
 
   it('closes the existing follow socket when the pod selection changes', async () => {
-    mockConsoleFetch.mockResolvedValue(okTextResponse('seed\n'));
-
     const hook = mountHook({
       namespace: 'demo',
       podName: 'pod-a',
@@ -324,9 +312,6 @@ describe('usePodContainerLogs', () => {
 
     act(() => {
       MockWebSocket.instances[0].open();
-    });
-    await flushPromises();
-    act(() => {
       MockWebSocket.instances[0].sendMessage('seed\n');
     });
     await advanceFlushTimer();
@@ -346,7 +331,7 @@ describe('usePodContainerLogs', () => {
     hook.unmount();
   });
 
-  it('passes tailLines=null for unlimited snapshots so the URL omits the default 1000', async () => {
+  it('passes tailLines=null for unlimited previous logs so the URL omits the default 1000', async () => {
     mockConsoleFetch.mockResolvedValue(okTextResponse('full\n'));
 
     const hook = mountHook({
@@ -359,129 +344,45 @@ describe('usePodContainerLogs', () => {
 
     expect(mockConsoleFetch).toHaveBeenCalled();
     const requestedUrl = String(mockConsoleFetch.mock.calls[0][0]);
+    expect(requestedUrl).toContain('previous=true');
     expect(requestedUrl).not.toContain('tailLines=');
     expect(hook.getResult().status).toBe('eof');
     expect(hook.getResult().data).toBe('full');
+    expect(MockWebSocket.instances).toHaveLength(0);
 
     hook.unmount();
   });
 
-  it('clears a snapshot error when fallback follow logs arrive while paused', async () => {
-    mockConsoleFetch.mockRejectedValue(new Error('snapshot failed'));
-
+  it('keeps the current log buffer when connect is turned off', async () => {
     const hook = mountHook({
       namespace: 'demo',
       podName: 'app-1',
       container: 'main',
-      options: { streaming: false, bufferSize: 1000 },
+      options: { streaming: true, bufferSize: 1000, connect: true },
     });
     await flushPromises();
-    expect(hook.getResult().loadError).toBe('snapshot failed');
-    expect(MockWebSocket.instances).toHaveLength(1);
-
     act(() => {
       MockWebSocket.instances[0].open();
-      MockWebSocket.instances[0].sendMessage('recovered\n');
+      MockWebSocket.instances[0].sendMessage('seed\n');
     });
     await advanceFlushTimer();
+    expect(hook.getResult().data).toBe('seed');
 
-    expect(hook.getResult().loadError).toBeUndefined();
-    expect(hook.getResult().status).toBe('paused');
-
-    hook.unmount();
-  });
-
-  it('does not duplicate replayed history when the socket is slow to deliver', async () => {
-    mockConsoleFetch.mockResolvedValue(okTextResponse('alpha\nbeta\n'));
-
-    const hook = mountHook({
+    hook.rerender({
       namespace: 'demo',
       podName: 'app-1',
       container: 'main',
-      options: { streaming: true, bufferSize: 1000 },
-    });
-    await flushPromises();
-    act(() => {
-      MockWebSocket.instances[0].open();
-    });
-    await flushPromises();
-    expect(hook.getResult().lines).toEqual(['alpha', 'beta']);
-
-    await waitMs(1200);
-    expect(hook.getResult().lines).toEqual(['alpha', 'beta']);
-
-    act(() => {
-      MockWebSocket.instances[0].sendMessage('alpha\nbeta\ngamma\n');
-    });
-    await advanceFlushTimer();
-
-    expect(hook.getResult().lines).toEqual(['alpha', 'beta', 'gamma']);
-
-    hook.unmount();
-  });
-
-  it('keeps the snapshot visible until the replay covers it', async () => {
-    mockConsoleFetch.mockResolvedValue(okTextResponse('l1\nl2\nl3\nl4\nl5\n'));
-
-    const hook = mountHook({
-      namespace: 'demo',
-      podName: 'app-1',
-      container: 'main',
-      options: { streaming: true, bufferSize: 1000 },
-    });
-    await flushPromises();
-    act(() => {
-      MockWebSocket.instances[0].open();
+      options: { streaming: true, bufferSize: 1000, connect: false },
     });
     await flushPromises();
 
-    act(() => {
-      MockWebSocket.instances[0].sendMessage('l1\nl2\n');
-    });
-    await advanceFlushTimer();
-    await waitMs(1200);
-    expect(hook.getResult().lines).toEqual(['l1', 'l2', 'l3', 'l4', 'l5']);
-
-    act(() => {
-      MockWebSocket.instances[0].sendMessage('l3\nl4\nl5\nl6\n');
-    });
-    await advanceFlushTimer();
-
-    expect(hook.getResult().lines).toEqual(['l1', 'l2', 'l3', 'l4', 'l5', 'l6']);
-
-    hook.unmount();
-  });
-
-  it('keeps the snapshot when the stream ends before the replay covers it', async () => {
-    mockConsoleFetch.mockResolvedValue(okTextResponse('l1\nl2\nl3\n'));
-
-    const hook = mountHook({
-      namespace: 'demo',
-      podName: 'app-1',
-      container: 'main',
-      options: { streaming: true, bufferSize: 1000 },
-    });
-    await flushPromises();
-    act(() => {
-      MockWebSocket.instances[0].open();
-      MockWebSocket.instances[0].sendMessage('l1\n');
-    });
-    await advanceFlushTimer();
-
-    act(() => {
-      MockWebSocket.instances[0].closeFromServer();
-    });
-    await flushPromises();
-
-    expect(hook.getResult().status).toBe('eof');
-    expect(hook.getResult().lines).toEqual(['l1', 'l2', 'l3']);
+    expect(MockWebSocket.instances[0].close).toHaveBeenCalled();
+    expect(hook.getResult().data).toBe('seed');
 
     hook.unmount();
   });
 
   it('counts lines buffered but not yet rendered as behind when pausing', async () => {
-    mockConsoleFetch.mockResolvedValue(okTextResponse('seed\n'));
-
     const hook = mountHook({
       namespace: 'demo',
       podName: 'app-1',

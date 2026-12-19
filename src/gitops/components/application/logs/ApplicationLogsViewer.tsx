@@ -2,12 +2,26 @@ import * as React from 'react';
 import classNames from 'classnames';
 
 import { useGitOpsTranslation } from '@gitops/utils/hooks/useGitOpsTranslation';
-import { Alert, AlertGroup, Banner, BannerStatus, Button, Flex } from '@patternfly/react-core';
+import {
+  Alert,
+  AlertActionLink,
+  AlertGroup,
+  Banner,
+  BannerStatus,
+  Button,
+  Flex,
+} from '@patternfly/react-core';
 import { RhUiPlayCircleIcon } from '@patternfly/react-icons';
 import { LogViewer } from '@patternfly/react-log-viewer';
 
 import ApplicationLogsToolbar, { LogType } from './ApplicationLogsToolbar';
-import { ApplicationPodInfo } from './applicationPodDiscovery';
+import {
+  ApplicationPodInfo,
+  canStreamLogSource,
+  containerToLogSourceStatus,
+  getContainerLogStatus,
+  LOG_SOURCE_RESTARTING,
+} from './applicationPodDiscovery';
 import { getPodLogURL } from './podLogURL';
 import RawLogModal from './RawLogModal';
 import { useFullscreen } from './useFullscreen';
@@ -128,10 +142,12 @@ const useSelectedPodAndContainer = (pods: ApplicationPodInfo[]) => {
 const LogViewerHeader: React.FC<{
   loadError?: string;
   hasTruncated: boolean;
+  stale: boolean;
   lineCount: number;
   status: PodLogStreamStatus;
   logType: LogType;
-}> = ({ loadError, hasTruncated, lineCount, status, logType }) => {
+  onRefresh: () => void;
+}> = ({ loadError, hasTruncated, stale, lineCount, status, logType, onRefresh }) => {
   const { t } = useGitOpsTranslation();
   const endedSuffix =
     status === 'eof' && logType === 'current' ? ` - ${t('Log stream ended.')}` : '';
@@ -143,7 +159,7 @@ const LogViewerHeader: React.FC<{
       className="log-window__header"
       data-test="application-log-no-lines"
     >
-      {(loadError || hasTruncated) && (
+      {(loadError || hasTruncated || stale) && (
         <AlertGroup className="co-resource-log__alert-wrapper">
           {loadError && (
             <Alert
@@ -151,6 +167,15 @@ const LogViewerHeader: React.FC<{
               isInline
               title={loadError}
               className="co-alert co-alert--margin-bottom-sm"
+            />
+          )}
+          {stale && (
+            <Alert
+              variant="warning"
+              isInline
+              title={t('The logs for this Pod may be stale.')}
+              className="co-alert co-alert--margin-bottom-sm"
+              actionLinks={<AlertActionLink onClick={onRefresh}>{t('Refresh')}</AlertActionLink>}
             />
           )}
           {hasTruncated && (
@@ -233,24 +258,60 @@ const ApplicationLogsViewer: React.FC<ApplicationLogsViewerProps> = ({ pods }) =
   const [wrapLines, setWrapLines] = React.useState(false);
   const [showFullLog, setShowFullLog] = React.useState(false);
   const [logType, setLogType] = React.useState<LogType>('current');
+  const [stale, setStale] = React.useState(false);
   const logViewerRef = React.useRef<{ scrollToBottom?: () => void }>(null);
   const paneRef = React.useRef<HTMLDivElement>(null);
   const [fullscreenRef, toggleFullscreen, isFullscreen, canUseFullScreen] =
     useFullscreen<HTMLDivElement>();
+
+  const containerStatus = getContainerLogStatus(selectedPod, selectedContainer);
+  const resourceStatus = containerToLogSourceStatus(containerStatus);
+  const previousResourceStatus = React.useRef(resourceStatus);
+  const selectionKey = `${selectedPod?.namespace || ''}/${
+    selectedPod?.name || ''
+  }/${selectedContainer}`;
+  const selectionKeyRef = React.useRef(selectionKey);
+  const hasPreviousLog = (containerStatus?.restartCount ?? 0) > 0;
+  const canConnect =
+    logType === 'previous' ? hasPreviousLog : canStreamLogSource(resourceStatus) && !stale;
 
   const { data, lines, loaded, loadError, status, linesBehind, hasTruncated, refresh } =
     usePodContainerLogs(selectedPod?.namespace, selectedPod?.name, selectedContainer || undefined, {
       streaming: isStreaming && logType === 'current',
       previous: logType === 'previous',
       bufferSize: showFullLog ? null : 1000,
+      connect: canConnect,
     });
 
-  const remeasureKey = `${isFullscreen}-${!!loadError}-${hasTruncated}-${loaded}-${status}`;
+  const remeasureKey = `${isFullscreen}-${!!loadError}-${hasTruncated}-${stale}-${loaded}-${status}`;
   const mainHeight = useLogViewerPaneHeight(paneRef, remeasureKey);
 
   React.useEffect(() => {
     window.dispatchEvent(new Event('resize'));
-  }, [isFullscreen, loadError, hasTruncated, loaded]);
+  }, [isFullscreen, loadError, hasTruncated, stale, loaded]);
+
+  React.useEffect(() => {
+    if (selectionKeyRef.current !== selectionKey) {
+      selectionKeyRef.current = selectionKey;
+      previousResourceStatus.current = resourceStatus;
+      setStale(false);
+      return;
+    }
+    if (
+      previousResourceStatus.current === LOG_SOURCE_RESTARTING &&
+      resourceStatus !== LOG_SOURCE_RESTARTING
+    ) {
+      setStale(true);
+    }
+    previousResourceStatus.current = resourceStatus;
+  }, [resourceStatus, selectionKey]);
+
+  React.useEffect(() => {
+    if (!hasPreviousLog && logType === 'previous') {
+      setLogType('current');
+      setIsStreaming(true);
+    }
+  }, [hasPreviousLog, logType]);
 
   React.useEffect(() => {
     if (status === 'streaming' && loaded && logViewerRef.current?.scrollToBottom) {
@@ -282,10 +343,15 @@ const ApplicationLogsViewer: React.FC<ApplicationLogsViewerProps> = ({ pods }) =
     ? () => document.getElementById(toolbarId) || fullscreenRef.current || document.body
     : undefined;
 
+  const refreshLogs = () => {
+    setStale(false);
+    setIsStreaming(true);
+    refresh();
+  };
+
   const toggleStreaming = () => {
-    if (status === 'eof') {
-      setIsStreaming(true);
-      refresh();
+    if (status === 'eof' || stale) {
+      refreshLogs();
       return;
     }
     setIsStreaming((streaming) => !streaming);
@@ -361,9 +427,11 @@ const ApplicationLogsViewer: React.FC<ApplicationLogsViewerProps> = ({ pods }) =
             <LogViewerHeader
               loadError={loadError}
               hasTruncated={hasTruncated}
+              stale={stale}
               lineCount={lines.length}
               status={status}
               logType={logType}
+              onRefresh={refreshLogs}
             />
           }
           toolbar={
@@ -375,6 +443,7 @@ const ApplicationLogsViewer: React.FC<ApplicationLogsViewerProps> = ({ pods }) =
               containerOptions={containerOptions}
               initContainerOptions={initContainerOptions}
               logType={logType}
+              hasPreviousLog={hasPreviousLog}
               status={status}
               showFullLog={showFullLog}
               wrapLines={wrapLines}

@@ -1,8 +1,13 @@
 import {
+  containerToLogSourceStatus,
   getApplicationLogNamespaces,
   getApplicationLogWorkloads,
   getApplicationPodsNamespace,
   isLocalClusterDestination,
+  LOG_SOURCE_RESTARTING,
+  LOG_SOURCE_RUNNING,
+  LOG_SOURCE_TERMINATED,
+  LOG_SOURCE_WAITING,
   selectPodsForApplication,
   toApplicationPodInfo,
 } from './applicationPodDiscovery';
@@ -258,7 +263,33 @@ describe('applicationPodDiscovery', () => {
         namespace: 'ns',
         containers: ['c1', 'c2'],
         initContainers: [],
+        containerStatuses: [],
       });
+    });
+  });
+
+  describe('containerToLogSourceStatus', () => {
+    it('maps waiting, restarting, terminated, and running', () => {
+      expect(containerToLogSourceStatus()).toBe(LOG_SOURCE_WAITING);
+      expect(
+        containerToLogSourceStatus({
+          name: 'c',
+          state: { waiting: { reason: 'PodInitializing' } },
+        }),
+      ).toBe(LOG_SOURCE_WAITING);
+      expect(
+        containerToLogSourceStatus({
+          name: 'c',
+          state: { waiting: { reason: 'CrashLoopBackOff' } },
+          lastState: { terminated: { exitCode: 1 } },
+        }),
+      ).toBe(LOG_SOURCE_RESTARTING);
+      expect(
+        containerToLogSourceStatus({ name: 'c', state: { terminated: { exitCode: 0 } } }),
+      ).toBe(LOG_SOURCE_TERMINATED);
+      expect(containerToLogSourceStatus({ name: 'c', state: { running: {} } })).toBe(
+        LOG_SOURCE_RUNNING,
+      );
     });
   });
 });
