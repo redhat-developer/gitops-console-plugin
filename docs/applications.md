@@ -1,6 +1,6 @@
 # Applications in the GitOps Console
 
-The GitOps Console plugin provides list and details pages for Argo CD Applications in the OpenShift web console. You can search and filter Applications, manage which table columns are visible, create them from a YAML template, review health and sync status, inspect sources, managed resources, sync history, and events.
+The GitOps Console plugin provides list and details pages for Argo CD Applications in the OpenShift web console. You can search and filter Applications, manage which table columns are visible, create them from a YAML template, review health and sync status, inspect sources, managed resources, sync history, view workload logs, and events.
 
 > **IMPORTANT**
 >
@@ -222,6 +222,51 @@ The history table includes:
 Entries display newest first by default. Column sorting keeps the direction you select. The table supports pagination.
 
 This tab is informational. It does not provide an in-console **Rollback** action. Use the Argo CD UI or CLI to roll back.
+
+### Logs tab
+
+The **Logs** tab shows container logs for pods that belong to this Application, using Console Pod Logs–style controls (stream, search, download, and expand).
+
+![Application Logs tab with pod, container, search, and resume stream controls](assets/pics/application-logs-tab.png)
+
+Logs are limited to pods owned by workloads listed on the Application (from `status.resources`). Supported workload kinds are:
+
+* **Deployment**
+* **StatefulSet**
+* **DaemonSet**
+* **Job**
+* **CronJob**
+* **ReplicaSet**
+* **Pod**
+* **Rollout** (Argo Rollouts)
+
+Pods from other Applications or unrelated workloads in the same namespace are not listed.
+
+**Remote destinations**
+
+If the Application destination is a remote cluster (not the cluster the Console is connected to), the tab shows an informational message. Remote cluster log streaming is not available in the plugin.
+
+**Empty states**
+
+* No destination or workload namespace is set, so pods cannot be listed.
+* No pods were found for the Application’s supported workloads in the watched namespace(s).
+
+**Log viewer controls**
+
+When pods are available, the tab provides:
+
+* **Pod**: Choose among Application-owned pods only. The closed selector shows the pod name; the open menu shows `namespace/name`. Changing the pod resets the container selection to that pod’s first container and reloads the log stream.
+* **Container**: Choose a container or init container on the selected pod. Changing the container reloads that container’s log stream.
+* **Play** / **Pause**: Pause freezes updates in the viewer; the stream can keep receiving in the background. Play resumes live updates. Scrolling up pauses; returning to the bottom can resume (same idea as Console Pod Logs).
+* **Resume stream** footer: When the view is paused and new lines arrive, a footer offers **Resume stream** (or **Resume stream and show N new lines** with the count of lines you are behind). Choosing it jumps back to live follow.
+* **Current log** / **Previous log**: Current is the active container instance, streamed the same way as Console Pod Logs. Previous is the last terminated instance (same idea as `oc logs --previous`). The dropdown stays visible; it is enabled after the container has restarted at least once.
+* **Stale logs**: If the container finishes restarting, the viewer keeps the last current logs and shows that they may be stale. Choose **Refresh** to load the new instance.
+* **Show full log**: Off shows a recent tailed window (about the last 1000 lines). On loads the full log for that container. Very large logs are re-rendered in full on each update, so live updates are batched less frequently (about four times a second) past roughly 20 000 lines; use **Download** or **View raw logs** for very large logs.
+* **Wrap lines**: Soft-wrap long lines in the viewer (Options menu).
+* **Search**: Find text in the **loaded** log buffer (not a cluster-wide search). Focusing search can pause the stream.
+* **View raw logs**: Fetches the full log and opens it as text (with a progress dialog). Logs larger than 100 MiB show an error instead of opening; use **Download** for those logs.
+* **Download**: Saves the full log as a file.
+* **Expand** / **Collapse**: Toggle fullscreen for the log viewer.
 
 ### Events tab
 

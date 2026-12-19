@@ -1,0 +1,17 @@
+// Layout for the Application Logs tab: fill the space under the header/tabs
+// and let the log viewer grow inside it (consistent with Console Pod Logs).
+.gitops-application-logs-tab.pf-v6-c-page__main-section {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding-block-end: var(--pf-t--global--spacer--md);
+
+  // The viewer wrapper should take all remaining height in this tab.
+  > .gitops-application-logs {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+}

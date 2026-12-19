@@ -1,8 +1,8 @@
 import * as React from 'react';
 
-import { RhUiUndoIcon } from '@gitops/components/shared/icons/rhUiIcons';
 import { useGitOpsTranslation } from '@gitops/utils/hooks/useGitOpsTranslation';
 import { Button, ButtonVariant, Tooltip } from '@patternfly/react-core';
+import { RhUiUndoIcon } from '@patternfly/react-icons';
 
 export type GitOpsResetColumnWidthsButtonProps = {
   onReset: () => void;

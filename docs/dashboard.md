@@ -12,7 +12,7 @@ The page title is **GitOps Overview**. It has two tabs:
 * You have access to the OpenShift web console.
 * The GitOps Console plugin is enabled. See [Enable the GitOps Console plugin](admin-enable-plugin.md).
 * You can list Applications (and other GitOps resources on the **Infrastructure** tab) in the selected namespace, or across namespaces, depending on your permissions.
-* The **Operational metrics**, **Application Sync Activity (24 hours)**, and **Application Reconciliation Performance (24 hours)** cards require cluster monitoring and Argo CD Prometheus metrics. Sync status, Health status, Applications Needing Attention, and Recent Operations use Application data from the Kubernetes API and do not require Prometheus. If Prometheus metrics are missing, the three metric cards show an error or empty state.
+* The **Operational metrics**, **Application Sync Activity (24 hours)**, and **Application Reconciliation Performance (24 hours)** cards require (1) cluster monitoring and, for metrics in user namespaces, user workload monitoring to be enabled, and (2) Argo CD Prometheus metrics. Sync status, Health status, Applications Needing Attention, and Recent Operations use Application data from the Kubernetes API and do not require Prometheus. If Prometheus metrics are missing, the three metric cards show an error or empty state. For enable and verify steps, see [Troubleshooting](troubleshooting.md#overview-metric-cards-are-empty-or-show-errors).
 
 ## Open the Overview
 
