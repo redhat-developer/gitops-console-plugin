@@ -6,6 +6,7 @@
 - [ApplicationSets in the GitOps Console](applicationsets.md)
 - [AppProjects in the GitOps Console](appprojects-rbac.md)
 - [ImageUpdaters in the GitOps Console](image-updaters.md)
+- [ArgoCDs in the GitOps Console](argocd-instances.md)
 - [Rollouts in the GitOps Console](rollouts.md)
 - [Graphs and topology views](topology.md)
 - [Filter, search, and paginate resources](filter-resources.md)
