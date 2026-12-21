@@ -149,6 +149,9 @@ export const getReplicaSetInfo = async (
     const podTemplateHash: string = rs.metadata.labels[labelPodTemplateHashKey];
     const revision: string = rs.metadata.annotations[annotationRevisionKey];
 
+    if (!revision) {
+      return;
+    }
     revisions[revision] = rs;
 
     const podsOwnedByRS: PodKind[] = [];
@@ -194,7 +197,9 @@ export const getReplicaSetInfo = async (
   analysisRuns.forEach((ar) => {
     const revision: string = ar.metadata.annotations[annotationRevisionKey];
     const podTemplateHash: string = ar.metadata.labels[labelPodTemplateHashKey];
-
+    if (!revision) {
+      return;
+    }
     if (!revisions[revision]) {
       const rsInfo: ReplicaSetInfo = {
         name: undefined,
