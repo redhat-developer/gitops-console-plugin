@@ -87,7 +87,7 @@
     "ts-node": "^10.7.0",
     "tsconfig-paths-webpack-plugin": "^4.1.0",
     "typesafe-actions": "^4.4.2",
-    "typescript": "5.9.3",
+    "typescript": "7.1.2",
     "victory-area": "^37.3.6",
     "victory-axis": "^37.3.6",
     "victory-bar": "^37.3.6",
