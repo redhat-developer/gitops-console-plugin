@@ -180,4 +180,40 @@ describe('getReplicaSetInfo', () => {
       ]
     `);
   });
+
+  it('includes the replica set when the revision annotation is defined', async () => {
+    const rollout = makeRollout();
+    const rs = makeRS('rs-1', 'hash-1', '4');
+    const result = await getReplicaSetInfo(rollout, [rs], [], []);
+    expect(result.map((r) => ({ name: r.name, revision: r.revision }))).toMatchInlineSnapshot(`
+      [
+        {
+          "name": "rs-1",
+          "revision": 4,
+        },
+      ]
+    `);
+  });
+
+  it('skips the replica set when the revision annotation is not defined', async () => {
+    const rollout = makeRollout();
+    const withRevision = makeRS('rs-with-revision', 'hash-1', '2');
+    const withoutRevision = makeRS('rs-no-revision', 'hash-2', '1');
+    delete withoutRevision.metadata.annotations['rollout.argoproj.io/revision'];
+    const emptyRevision = makeRS('rs-empty-revision', 'hash-3', '');
+    const result = await getReplicaSetInfo(
+      rollout,
+      [withRevision, withoutRevision, emptyRevision],
+      [],
+      [],
+    );
+    expect(result.map((r) => ({ name: r.name, revision: r.revision }))).toMatchInlineSnapshot(`
+      [
+        {
+          "name": "rs-with-revision",
+          "revision": 2,
+        },
+      ]
+    `);
+  });
 });
