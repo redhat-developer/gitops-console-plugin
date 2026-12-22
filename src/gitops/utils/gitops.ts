@@ -79,6 +79,7 @@ export const getArgoServer = async (model, app: ApplicationKind): Promise<ArgoSe
         labelSelector: {
           matchLabels: {
             'app.kubernetes.io/part-of': 'argocd',
+            'app.kubernetes.io/name': 'openshift-gitops-server',
           },
         },
       },
@@ -130,6 +131,7 @@ export const getArgoServerForProject = async (
         labelSelector: {
           matchLabels: {
             'app.kubernetes.io/part-of': 'argocd',
+            'app.kubernetes.io/name': 'openshift-gitops-server',
           },
         },
       },
