@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { dangerColor, successColor, warningColor } from '@gitops/utils/components/Icons/Icons';
+import { dangerColor, GreenCheckCircleIcon, successColor, warningColor } from '@gitops/utils/components/Icons/Icons';
 import { HealthStatus, SyncStatus } from '@gitops/utils/constants';
 import { t } from '@gitops/utils/hooks/useGitOpsTranslation';
 import ApplicationIcon from '@images/resources/application.svg';
@@ -18,7 +18,6 @@ import ServiceIcon from '@images/resources/svc.svg';
 import { Tooltip } from '@patternfly/react-core';
 import {
   ArrowCircleUpIcon,
-  CheckCircleIcon,
   GhostIcon,
   HeartBrokenIcon,
   HeartIcon,
@@ -160,14 +159,15 @@ export const HealthStatusSvgIcon: React.FC<StatusIconProps> = ({ status, x, y, w
 };
 
 export const SyncStatusSvgIcon: React.FC<StatusIconProps> = ({ status, x, y, width, height }) => {
-  let icon = null;
-  if (status === SyncStatus.SYNCED) {
-    icon = <CheckCircleIcon style={{ fill: successColor }} />;
-  } else if (status === SyncStatus.OUT_OF_SYNC) {
-    icon = <ArrowCircleUpIcon style={{ fill: `${warningColor}` }} />;
-  } else {
-    icon = <OutlinedCircleIcon style={{ fill: 'gray' }} />;
-  }
+  const tooltip = status || t('There is no sync status for this resource');
+  const icon =
+    status === SyncStatus.SYNCED ? (
+      <GreenCheckCircleIcon />
+    ) : status === SyncStatus.OUT_OF_SYNC ? (
+      <ArrowCircleUpIcon style={{ fill: warningColor }} />
+    ) : (
+      <OutlinedCircleIcon style={{ fill: 'gray' }} />
+    );
   return (
     <foreignObject x={x} y={y} width={width} height={height}>
       <div
@@ -179,9 +179,7 @@ export const SyncStatusSvgIcon: React.FC<StatusIconProps> = ({ status, x, y, wid
           justifyContent: 'center',
         }}
       >
-        <Tooltip content={status || t('There is no sync status for this resource')}>
-          <>{icon}</>
-        </Tooltip>
+        <Tooltip content={tooltip}>{icon}</Tooltip>
       </div>
     </foreignObject>
   );
