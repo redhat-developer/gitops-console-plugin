@@ -45,8 +45,8 @@ importers:
         specifier: ^6.1.0
         version: 6.1.0(react@17.0.2)
       react-redux:
-        specifier: 7.2.9
-        version: 7.2.9(react-dom@17.0.2(react@17.0.2))(react@17.0.2)
+        specifier: 9.3.2
+        version: 9.3.2(@types/react@17.0.91)(react@17.0.2)(redux@4.0.1)
       react-router-dom-v5-compat:
         specifier: ^6.30.0
         version: 6.30.0(react-dom@17.0.2(react@17.0.2))(react-router-dom@5.3.4(react@17.0.2))(react@17.0.2)
@@ -2265,6 +2265,7 @@ packages:
   clone-buffer@1.0.0:
     resolution: {integrity: sha512-KLLTJWrvwIP+OPfMn0x2PheDEP20RPUcGXj/ERegTgdmPEZylALQldygiqrPPu8P45uNuPs7ckmReLY6v/iA5g==}
     engines: {node: '>= 0.10'}
+    deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
   clone-deep@4.0.1:
     resolution: {integrity: sha512-neHB9xuzh/wk0dIHweyAXv2aPGZIVk3pLMe+/RNzINf17fe0OG96QroktYAUm7SM1PBnzTabaLboqqxDyMU+SQ==}
@@ -4720,6 +4721,18 @@ packages:
       react-dom:
         optional: true
       react-native:
+        optional: true
+
+  react-redux@9.3.2:
+    resolution: {integrity: sha512-epJxEu+axW2y3O8EwYmRoqYL9/rCc64hLuctha/jeuOIZZknev/n32liFE1gi3tOxJmZ9igUybStBNiNx/mCXg==}
+    peerDependencies:
+      '@types/react': ^18.2.25 || ^19
+      react: ^18.0 || ^19
+      redux: ^5.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      redux:
         optional: true
 
   react-router-dom-v5-compat@6.30.0:
@@ -11390,6 +11403,13 @@ snapshots:
       react-is: 17.0.2
     optionalDependencies:
       react-dom: 17.0.2(react@17.0.2)
+
+  react-redux@9.3.2(@types/react@17.0.91)(react@17.0.2)(redux@4.0.1):
+    dependencies:
+      react: 17.0.2
+    optionalDependencies:
+      '@types/react': 17.0.91
+      redux: 4.0.1
 
   react-router-dom-v5-compat@6.30.0(react-dom@17.0.2(react@17.0.2))(react-router-dom@5.3.4(react@17.0.2))(react@17.0.2):
     dependencies:
